@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+:root {
+  --br-canvas: #f7f6f2;
+  --br-surface: #ffffff;
+  --br-subtle: #f0eee7;
+  --br-text-primary: #252923;
+  --br-text-secondary: #686b63;
+  --br-border-input: #686b63;
+  --br-divider: #e7e5de;
+
+  --br-teal: #34796e;
+  --br-teal-hover: #28675e;
+  --br-teal-soft: #e5f0ec;
+
+  --br-source-highlight: #f3e3a8;
+
+  --br-confirmed-bg: #dcece5;
+  --br-confirmed-fg: #1f5a4b;
+
+  --br-unclear-bg: #f7ebd1;
+  --br-unclear-fg: #7a5416;
+
+  --br-excluded-bg: #f4e1df;
+  --br-excluded-fg: #8a3a33;
+}
+
+@theme inline {
+  --color-canvas: var(--br-canvas);
+  --color-surface: var(--br-surface);
+  --color-subtle: var(--br-subtle);
+  --color-ink: var(--br-text-primary);
+  --color-ink-muted: var(--br-text-secondary);
+  --color-divider: var(--br-divider);
+  --color-teal: var(--br-teal);
+  --color-teal-hover: var(--br-teal-hover);
+  --color-teal-soft: var(--br-teal-soft);
+  --color-source-highlight: var(--br-source-highlight);
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+body {
+  background-color: var(--br-canvas);
+  color: var(--br-text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
