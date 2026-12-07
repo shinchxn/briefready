@@ -402,6 +402,9 @@ export function verifyBrief(
       });
       continue;
     }
+    const isStyleUnclear = /\b(?:style|modern|clean|fresh|sleek|look|feel|design)\b/i.test(
+      `${u.text} ${u.quote}`
+    );
     openDecisions.push({
       id: u.id,
       title: u.text,
@@ -411,7 +414,9 @@ export function verifyBrief(
       span,
       enclosingSentence: sentence.text,
       explanation: u.reason ?? "Ambiguous phrasing requires client sign-off.",
-      suggestedQuestion: `You mentioned “${u.quote}” — could you share specific expectations for this?`,
+      suggestedQuestion: isStyleUnclear
+        ? `You described it as “${u.quote}” — could you share 1–2 example sites or references that match what you have in mind?`
+        : `You mentioned “${u.quote}” — could you share specific expectations for this?`,
       checksPassed: ["Span Exists", "Sentence Context", "Contrastive Negation"],
     });
   }
@@ -429,7 +434,10 @@ export function verifyBrief(
         quote: x.quote,
         span,
         enclosingSentence: sentence.text,
-        reason: x.reason ?? "Explicitly ruled out in the client message.",
+        reason:
+          x.reason && !/^client said no$/i.test(x.reason.trim())
+            ? x.reason
+            : "Client explicitly ruled this out.",
         explanation: "A negation applies to this phrase, so it is excluded.",
         checksPassed: [
           "Span Exists",
@@ -446,9 +454,12 @@ export function verifyBrief(
   for (const v of scan.vagueTerms) {
     if (v.downgradedToNote) continue;
     const sentence = resolveEnclosingSentence(v.span, sentences);
+    const escapedTerm = v.term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const termRe = new RegExp(`\\b${escapedTerm}\\b`, "i");
     const alreadyTracked = openDecisions.some(
       (od) =>
         od.quote?.toLowerCase() === v.term.toLowerCase() ||
+        termRe.test(`${od.title} ${od.quote ?? ""}`) ||
         (v.category === "timeline" &&
           /\b(?:timeline|urgent|launch|deadline)\b/i.test(
             `${od.title} ${od.quote ?? ""}`
@@ -476,9 +487,51 @@ export function verifyBrief(
         suggestedQuestion:
           v.category === "timeline"
             ? "What is your target launch date?"
+            : v.category === "scope"
+            ? `You described it as “${v.term}” — could you share 1–2 example sites or references that match what you have in mind?`
             : `What does “${v.term}” mean specifically for this project?`,
         checksPassed: ["Span Exists", "Sentence Context"],
       });
+    }
+  }
+
+  // Root deliverable extraction: ensure primary project deliverable (e.g., "Bakery website")
+  // is confirmed even if AI only flagged a style adjective ("modern") in the same sentence.
+  const ROOT_DELIVERABLE_RE =
+    /\b(?:(?:[A-Za-z]+\s+)?(?:website|web site|landing page|member portal|web app|mobile app|dashboard|shopify store|store|pitch deck|logo))\b/i;
+  const hasRootDeliverable = confirmed.some((c) =>
+    ROOT_DELIVERABLE_RE.test(`${c.title} ${c.quote ?? ""}`)
+  );
+  if (!hasRootDeliverable) {
+    for (const s of sentences) {
+      if (isProposedAsQuestion(s.text)) continue;
+      if (hasPreSpanNegation(s.text, [s.start, s.end], s.start)) continue;
+      const m = ROOT_DELIVERABLE_RE.exec(s.text);
+      if (m && m[0]) {
+        const cleanRoot = m[0]
+          .replace(/\b(?:modern|clean|sleek|fresh|nice|simple|new)\s+/gi, "")
+          .trim();
+        const title =
+          cleanRoot.charAt(0).toUpperCase() + cleanRoot.slice(1);
+        confirmed.unshift({
+          id: "c-root-1",
+          title,
+          detail: `“${s.text}”`,
+          quote: m[0],
+          span: [s.start, s.end],
+          enclosingSentence: s.text,
+          explanation:
+            "Primary project deliverable grounded in the client’s message (vague style words kept separate in Open decisions).",
+          checksPassed: [
+            "Span Exists",
+            "Sentence Context",
+            "Contrastive Negation",
+            "Question Check",
+            "Semantic Expansion",
+          ],
+        });
+        break;
+      }
     }
   }
 
@@ -564,43 +617,65 @@ export function verifyBrief(
     }
   });
 
-  // Build deduplicated ClientQuestion[] linked to openDecisions
+  // Build deduplicated ClientQuestion[] strictly linked by OpenDecisionItem.id (never by array index)
   const seenQuestionText = new Set<string>();
-  const seenDecisionKeys = new Set<string>();
+  const seenDecisionIds = new Set<string>();
   const questions: ClientQuestion[] = [];
 
-  for (let idx = 0; idx < openDecisions.length && questions.length < 5; idx += 1) {
-    const od = openDecisions[idx];
-    const candidateQ = candidate.questions[idx];
-    const rawTextQ =
-      typeof candidateQ === "string"
-        ? candidateQ
-        : candidateQ && typeof candidateQ.text === "string"
-        ? candidateQ.text
-        : od.suggestedQuestion;
-
+  const pushQuestion = (od: OpenDecisionItem, rawTextQ: string) => {
     const finalQText =
       hasMobileExclusion && /\b(?:ios|android)\b/i.test(rawTextQ)
         ? "Which web browsers and screen sizes should this portal support?"
         : rawTextQ;
-
     const normQ = finalQText.toLowerCase().replace(/\s+/g, " ").trim();
-    const normTitle = od.title.toLowerCase().trim();
-    if (seenQuestionText.has(normQ) || seenDecisionKeys.has(normTitle)) {
-      continue;
+    if (seenQuestionText.has(normQ) || seenDecisionIds.has(od.id)) {
+      return;
     }
     seenQuestionText.add(normQ);
-    seenDecisionKeys.add(normTitle);
+    seenDecisionIds.add(od.id);
     questions.push({
       id: `cq-${questions.length + 1}`,
       text: finalQText,
       resolvesDecisionId: od.id,
       resolvesLabel: od.title,
     });
+  };
+
+  // 1) Link candidate questions by resolvesDecisionId or resolvesLabel
+  for (const candidateQ of candidate.questions) {
+    if (questions.length >= 5) break;
+    if (typeof candidateQ === "string") continue;
+    const labelHint = candidateQ.resolvesLabel
+      ?.replace(/^Resolves:\s*/i, "")
+      .trim()
+      .toLowerCase();
+    const matchedOd =
+      (candidateQ.resolvesDecisionId
+        ? openDecisions.find((d) => d.id === candidateQ.resolvesDecisionId)
+        : undefined) ??
+      (labelHint
+        ? openDecisions.find((d) => d.title.toLowerCase() === labelHint)
+        : undefined);
+    if (matchedOd && candidateQ.text) {
+      pushQuestion(matchedOd, candidateQ.text);
+    }
   }
 
-  const typeLabel =
-    projectType === "auto" ? "Scope brief" : `${projectType.toUpperCase()} scope brief`;
+  // 2) Fill any remaining slots up to 5 from uncovered openDecisions
+  for (const od of openDecisions) {
+    if (questions.length >= 5) break;
+    pushQuestion(od, od.suggestedQuestion);
+  }
+
+  const titleMap: Record<ProjectTypeOption, string> = {
+    auto: "Scope brief",
+    website: "Website scope brief",
+    app: "App scope brief",
+    design: "Design scope brief",
+    copy: "Copywriting scope brief",
+    general: "Project scope brief",
+  };
+  const typeLabel = titleMap[projectType] ?? "Scope brief";
 
   const isNonProject =
     /\b(?:resume|cv|curriculum vitae|years of experience|payroll audits|attached is my)\b/i.test(
@@ -610,7 +685,13 @@ export function verifyBrief(
       rawText
     );
 
-  const baseSummary = `Verified ${confirmed.length} confirmed item(s), ${openDecisions.length} open decision(s), and ${excluded.length} explicit exclusion(s) against the client’s message.`;
+  const baseSummary = `${confirmed.length} confirmed ${
+    confirmed.length === 1 ? "deliverable" : "deliverables"
+  }, ${openDecisions.length} open ${
+    openDecisions.length === 1 ? "decision" : "decisions"
+  } to clarify before quoting, and ${excluded.length} explicit ${
+    excluded.length === 1 ? "exclusion" : "exclusions"
+  }.`;
 
   return {
     projectTitle: typeLabel,

@@ -42,7 +42,7 @@ export function ClientQuestionsTab({
   onAddCustomQuestion,
   onCopyClientMessage,
 }: ClientQuestionsTabProps) {
-  const [uncoveredExpanded, setUncoveredExpanded] = useState(true);
+  const [uncoveredExpanded, setUncoveredExpanded] = useState(false);
   const [uncoveredDrafts, setUncoveredDrafts] = useState<Record<string, string>>(
     {}
   );
@@ -62,12 +62,20 @@ export function ClientQuestionsTab({
 
   const atCap = brief.questions.length >= brief.maxQuestions;
 
+  const projectNoun =
+    brief.projectTitle
+      .replace(/\s*\(Local\)$/i, "")
+      .replace(/\s*scope\s*brief$/i, "")
+      .replace(/\s*brief$/i, "")
+      .trim()
+      .toLowerCase() || "website";
+
   const buildEmailBody = (questions: ClientQuestion[]) => {
     const lines = questions.map((q, idx) => `${idx + 1}. ${q.text}`);
     return [
       "Hi there,",
       "",
-      `Thanks for sharing the details for your ${brief.projectTitle.toLowerCase()}. Before I send over a firm quote and timeline, could you confirm ${
+      `Thanks for sharing the details for your ${projectNoun} project. Before I send over a firm quote and timeline, could you confirm ${
         questions.length === 1 ? "this quick detail" : "these quick details"
       }?`,
       "",
@@ -153,69 +161,7 @@ export function ClientQuestionsTab({
           </div>
         </div>
 
-        {/* Uncovered decisions */}
-        {uncoveredDecisions.length > 0 && (
-          <div className="flex flex-col gap-[10px]">
-            <button
-              type="button"
-              aria-expanded={uncoveredExpanded}
-              onClick={() => setUncoveredExpanded((v) => !v)}
-              className="inline-flex items-center gap-[6px] self-start text-[12px] font-medium leading-[16px] text-[#686b63] hover:text-[#252923]"
-            >
-              {uncoveredExpanded ? (
-                <ChevronDown className="h-[14px] w-[14px]" />
-              ) : (
-                <ChevronRight className="h-[14px] w-[14px]" />
-              )}
-              <span>Not yet covered · {uncoveredDecisions.length}</span>
-            </button>
-
-            {uncoveredExpanded && (
-              <div className="flex flex-col gap-[10px]">
-                {uncoveredDecisions.map((dec) => {
-                  const value =
-                    uncoveredDrafts[dec.id] ?? dec.suggestedQuestion;
-                  return (
-                    <div
-                      key={dec.id}
-                      className="flex flex-wrap items-end gap-[10px]"
-                    >
-                      <div className="flex min-w-[220px] flex-1 flex-col gap-[6px]">
-                        <label
-                          htmlFor={`uncovered-${dec.id}`}
-                          className="text-[12px] font-medium leading-[16px] text-[#686b63]"
-                        >
-                          {dec.title}
-                        </label>
-                        <input
-                          id={`uncovered-${dec.id}`}
-                          type="text"
-                          value={value}
-                          onChange={(e) =>
-                            setUncoveredDrafts((prev) => ({
-                              ...prev,
-                              [dec.id]: e.target.value,
-                            }))
-                          }
-                          className="h-[40px] w-full rounded-[10px] border border-[#cfcdc3] bg-white px-[12px] text-[14px] text-[#252923] focus:border-[#34796e] focus:outline-none"
-                        />
-                      </div>
-                      <Button
-                        variant="secondary"
-                        disabled={atCap}
-                        onClick={() => onAddUncoveredDecision(dec, value)}
-                      >
-                        Add to client questions
-                      </Button>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Drafted questions */}
+        {/* Drafted questions (primary, above the fold) */}
         <div className="flex flex-col gap-[8px]">
           <span className="text-[12px] font-medium leading-[16px] text-[#686b63]">
             Drafted questions · {brief.questions.length} of{" "}
@@ -294,6 +240,68 @@ export function ClientQuestionsTab({
             </Button>
           </div>
         </div>
+
+        {/* Uncovered decisions (collapsed accordion below Drafted questions) */}
+        {uncoveredDecisions.length > 0 && (
+          <div className="flex flex-col gap-[10px] pt-1">
+            <button
+              type="button"
+              aria-expanded={uncoveredExpanded}
+              onClick={() => setUncoveredExpanded((v) => !v)}
+              className="inline-flex items-center gap-[6px] self-start text-[12px] font-medium leading-[16px] text-[#686b63] hover:text-[#252923]"
+            >
+              {uncoveredExpanded ? (
+                <ChevronDown className="h-[14px] w-[14px]" />
+              ) : (
+                <ChevronRight className="h-[14px] w-[14px]" />
+              )}
+              <span>Not yet covered ({uncoveredDecisions.length})</span>
+            </button>
+
+            {uncoveredExpanded && (
+              <div className="flex flex-col gap-[10px]">
+                {uncoveredDecisions.map((dec) => {
+                  const value =
+                    uncoveredDrafts[dec.id] ?? dec.suggestedQuestion;
+                  return (
+                    <div
+                      key={dec.id}
+                      className="flex flex-wrap items-end gap-[10px]"
+                    >
+                      <div className="flex min-w-[220px] flex-1 flex-col gap-[6px]">
+                        <label
+                          htmlFor={`uncovered-${dec.id}`}
+                          className="text-[12px] font-medium leading-[16px] text-[#686b63]"
+                        >
+                          {dec.title}
+                        </label>
+                        <input
+                          id={`uncovered-${dec.id}`}
+                          type="text"
+                          value={value}
+                          onChange={(e) =>
+                            setUncoveredDrafts((prev) => ({
+                              ...prev,
+                              [dec.id]: e.target.value,
+                            }))
+                          }
+                          className="h-[40px] w-full rounded-[10px] border border-[#cfcdc3] bg-white px-[12px] text-[14px] text-[#252923] focus:border-[#34796e] focus:outline-none"
+                        />
+                      </div>
+                      <Button
+                        variant="secondary"
+                        disabled={atCap}
+                        onClick={() => onAddUncoveredDecision(dec, value)}
+                      >
+                        Add to client questions
+                      </Button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Right rail: Client message preview */}

@@ -167,34 +167,36 @@ export function PrivacyReviewModal({
           </div>
         </div>
 
-        {/* View original collapsible */}
-        <div className="rounded-[10px] border border-[#e7e5de]">
-          <button
-            type="button"
-            aria-expanded={showOriginal}
-            onClick={() => setShowOriginal((v) => !v)}
-            className="flex w-full items-center gap-[8px] px-[12px] py-[10px] text-left focus-visible:outline-2 focus-visible:outline-[#34796e]"
-          >
-            <Eye className="h-[16px] w-[16px] text-[#686b63]" />
-            <span className="flex-1 text-[14px] leading-[22px] text-[#252923]">
-              {showOriginal
-                ? "Hide original text"
-                : "View original text (hidden by default)"}
-            </span>
-            {showOriginal ? (
-              <ChevronUp className="h-[16px] w-[16px] text-[#686b63]" />
-            ) : (
-              <ChevronDown className="h-[16px] w-[16px] text-[#686b63]" />
+        {/* View original collapsible (only when items are masked) */}
+        {maskResult.replacements.length > 0 && (
+          <div className="rounded-[10px] border border-[#e7e5de]">
+            <button
+              type="button"
+              aria-expanded={showOriginal}
+              onClick={() => setShowOriginal((v) => !v)}
+              className="flex w-full items-center gap-[8px] px-[12px] py-[10px] text-left focus-visible:outline-2 focus-visible:outline-[#34796e]"
+            >
+              <Eye className="h-[16px] w-[16px] text-[#686b63]" />
+              <span className="flex-1 text-[14px] leading-[22px] text-[#252923]">
+                {showOriginal
+                  ? "Hide original text"
+                  : "View original text (hidden by default)"}
+              </span>
+              {showOriginal ? (
+                <ChevronUp className="h-[16px] w-[16px] text-[#686b63]" />
+              ) : (
+                <ChevronDown className="h-[16px] w-[16px] text-[#686b63]" />
+              )}
+            </button>
+            {showOriginal && (
+              <div className="border-t border-[#e7e5de] bg-[#f7f6f2] px-[12px] py-[10px]">
+                <p className="font-mono text-[13px] leading-[22px] text-[#252923] break-words">
+                  {originalText}
+                </p>
+              </div>
             )}
-          </button>
-          {showOriginal && (
-            <div className="border-t border-[#e7e5de] bg-[#f7f6f2] px-[12px] py-[10px]">
-              <p className="font-mono text-[13px] leading-[22px] text-[#252923] break-words">
-                {originalText}
-              </p>
-            </div>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* Replacements */}
         {privacyMode !== "quick_ai" && (
@@ -304,6 +306,8 @@ export function PrivacyReviewModal({
           >
             {privacyMode === "quick_ai"
               ? "Send text to AI"
+              : maskResult.replacements.length === 0
+              ? "Send text to AI (no sensitive items found)"
               : "Send masked text to AI"}
           </Button>
         </div>

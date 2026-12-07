@@ -77,7 +77,10 @@ export function AppHeader({
         <div className="hidden flex-1 md:block" />
 
         <div className="flex w-full flex-wrap items-center justify-end gap-[8px] sm:gap-[12px] md:w-auto">
-          <label className="inline-flex cursor-pointer items-center gap-[8px] select-none">
+          <label
+            title="Off for privacy — toggle on to keep across reloads"
+            className="inline-flex cursor-pointer items-center gap-[8px] select-none"
+          >
             <button
               type="button"
               role="switch"
@@ -93,8 +96,15 @@ export function AppHeader({
                 }`}
               />
             </button>
-            <span className="text-[12px] leading-[18px] text-[#686b63] whitespace-nowrap">
-              Save draft in browser
+            <span className="flex flex-col">
+              <span className="text-[12px] leading-[16px] text-[#686b63] whitespace-nowrap">
+                Save draft in browser
+              </span>
+              {!saveDraft && (
+                <span className="hidden text-[11px] leading-[14px] text-[#686b63]/80 xl:inline">
+                  Off for privacy — toggle on to keep across reloads
+                </span>
+              )}
             </span>
           </label>
 
@@ -102,13 +112,11 @@ export function AppHeader({
             New brief
           </Button>
 
-          <Button
-            variant="secondary"
-            disabled={!canExport}
-            onClick={onOpenExport}
-          >
-            Export
-          </Button>
+          {canExport && (
+            <Button variant="secondary" onClick={onOpenExport}>
+              Export
+            </Button>
+          )}
 
           {showReviewScope && (
             <Button

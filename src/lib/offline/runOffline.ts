@@ -249,11 +249,17 @@ export function runOffline(
         (v) => v.downgradedToNote && clause.toLowerCase().includes(v.term.toLowerCase())
       );
 
-      const cleanTitle = clause.replace(/[.!?]+$/, "");
+      const cleanTitle = clause
+        .replace(/[.!?]+$/, "")
+        .replace(/^(?:we\s+)?(?:need|want|looking for|build|create)\s+(?:a|an)\s+/i, "")
+        .replace(/\b(?:modern|clean|sleek|fresh|nice)\s+/gi, "")
+        .trim();
       if (!cleanTitle) continue;
+      const capitalized =
+        cleanTitle.charAt(0).toUpperCase() + cleanTitle.slice(1);
       confirmed.push({
         id: `off-c-${confirmed.length + 1}`,
-        title: cleanTitle.length > 52 ? `${cleanTitle.slice(0, 49)}…` : cleanTitle,
+        title: capitalized.length > 52 ? `${capitalized.slice(0, 49)}…` : capitalized,
         detail: `“${sentence}”`,
         quote: clause,
         enclosingSentence: sentence,
@@ -265,21 +271,28 @@ export function runOffline(
     }
   }
 
-  // Flag non-guarded vague terms as Open Decisions
+  // Flag non-guarded vague terms as Open Decisions (deduplicated by term/title)
   for (const v of scan.vagueTerms) {
     if (v.downgradedToNote) continue;
     const enclosing =
       sentences.find((s) => s.toLowerCase().includes(v.term.toLowerCase())) ??
       sentences[0] ??
       "";
+    const title =
+      v.category === "timeline"
+        ? "Timeline"
+        : v.category === "acceptance"
+        ? "Acceptance criteria"
+        : `Scope clarity (“${v.term}”)`;
+    const alreadyPresent = openDecisions.some(
+      (od) =>
+        od.title.toLowerCase() === title.toLowerCase() ||
+        od.quote?.toLowerCase() === v.term.toLowerCase()
+    );
+    if (alreadyPresent) continue;
     openDecisions.push({
       id: `off-v-${openDecisions.length + 1}`,
-      title:
-        v.category === "timeline"
-          ? "Timeline"
-          : v.category === "acceptance"
-          ? "Acceptance criteria"
-          : `Scope clarity (“${v.term}”)`,
+      title,
       statusLabel: `Vague ${v.category} term: “${v.term}”`,
       kind: "unclear",
       quote: v.term,
@@ -293,6 +306,8 @@ export function runOffline(
       suggestedQuestion:
         v.category === "timeline"
           ? "What is your target launch date?"
+          : v.category === "scope"
+          ? `You described it as “${v.term}” — could you share 1–2 example sites or references that match what you have in mind?`
           : `What does “${v.term}” mean specifically for this project?`,
       checksPassed: ["Span Exists", "Sentence Context"],
     });

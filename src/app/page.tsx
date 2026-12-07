@@ -86,15 +86,44 @@ export default function Home() {
       };
     });
 
-  const showToast = useCallback((msg: string) => {
-    setToastMessage(msg);
-  }, []);
+  const [toastAction, setToastAction] = useState<{
+    label: string;
+    onClick: () => void;
+    durationMs?: number;
+  } | null>(null);
+
+  const showToast = useCallback(
+    (
+      msg: string,
+      action?: { label: string; onClick: () => void; durationMs?: number }
+    ) => {
+      setToastMessage(msg);
+      setToastAction(action ?? null);
+    },
+    []
+  );
 
   useEffect(() => {
     if (!toastMessage) return;
-    const t = setTimeout(() => setToastMessage(null), 2600);
+    const ms = toastAction?.durationMs ?? 2600;
+    const t = setTimeout(() => {
+      setToastMessage(null);
+      setToastAction(null);
+    }, ms);
     return () => clearTimeout(t);
-  }, [toastMessage]);
+  }, [toastMessage, toastAction]);
+
+  // Warn before closing tab if user has unsaved text and Save draft is OFF
+  useEffect(() => {
+    const hasUnsavedText = message.trim().length > 0 && !saveDraft;
+    if (!hasUnsavedText) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [message, saveDraft]);
 
   useEffect(() => {
     if (!saveDraft) {
@@ -241,6 +270,9 @@ export default function Home() {
 
   const handleTabChange = (tab: WorkspaceTab) => {
     setActiveTab(tab);
+    setSelectedItemId(null);
+    setSelectedProvenance(null);
+
     if (tab === "exclusions" && brief.excluded[0]) {
       const ex = brief.excluded[0];
       setSelectedItemId(ex.id);
@@ -365,6 +397,23 @@ export default function Home() {
           <PasteScreen
             message={message}
             onMessageChange={handleMessageChange}
+            onClearMessage={() => {
+              const previousText = message;
+              const previousSample = activeSample;
+              if (!previousText) return;
+              setMessage("");
+              setActiveSample(null);
+              showToast("Cleared", {
+                label: "Undo",
+                durationMs: 6000,
+                onClick: () => {
+                  setMessage(previousText);
+                  setActiveSample(previousSample);
+                  setToastMessage(null);
+                  setToastAction(null);
+                },
+              });
+            }}
             activeSample={activeSample}
             onSelectSample={handleSelectSample}
             projectType={projectType}
@@ -408,6 +457,37 @@ export default function Home() {
                 </span>
               </div>
             )}
+
+            {/* Persistent 4-tab workspace navigation */}
+            <div className="border-b border-[#e7e5de] bg-white px-4 pt-3 sm:px-[32px]">
+              <div
+                role="tablist"
+                aria-label="Brief sections"
+                className="flex flex-wrap gap-1"
+              >
+                <TabButton
+                  active={activeTab === "brief"}
+                  onClick={() => handleTabChange("brief")}
+                  label="Brief"
+                />
+                <TabButton
+                  active={activeTab === "questions"}
+                  onClick={() => handleTabChange("questions")}
+                  label={`Questions (${coveredCount} of ${brief.openDecisions.length})`}
+                />
+                <TabButton
+                  active={activeTab === "exclusions"}
+                  onClick={() => handleTabChange("exclusions")}
+                  label={`Exclusions (${brief.excluded.length})`}
+                />
+                <TabButton
+                  active={activeTab === "not_in_scope"}
+                  onClick={() => handleTabChange("not_in_scope")}
+                  label={`Not in scope (${activeQuarantinedCount})`}
+                />
+              </div>
+            </div>
+
             {activeTab === "questions" ? (
               <ClientQuestionsTab
                 brief={brief}
@@ -467,36 +547,6 @@ export default function Home() {
               <div className="flex flex-1 flex-col lg:flex-row">
                 {/* Left Work area */}
                 <div className="flex flex-1 flex-col">
-                  {/* Section tabs */}
-                  <div className="border-b border-[#e7e5de] bg-white px-4 pt-3 sm:px-[32px]">
-                    <div
-                      role="tablist"
-                      aria-label="Brief sections"
-                      className="flex flex-wrap gap-1"
-                    >
-                      <TabButton
-                        active={activeTab === "brief"}
-                        onClick={() => handleTabChange("brief")}
-                        label="Brief"
-                      />
-                      <TabButton
-                        active={false}
-                        onClick={() => handleTabChange("questions")}
-                        label={`Questions (${coveredCount} of ${brief.openDecisions.length})`}
-                      />
-                      <TabButton
-                        active={activeTab === "exclusions"}
-                        onClick={() => handleTabChange("exclusions")}
-                        label={`Exclusions (${brief.excluded.length})`}
-                      />
-                      <TabButton
-                        active={activeTab === "not_in_scope"}
-                        onClick={() => handleTabChange("not_in_scope")}
-                        label={`Not in scope (${activeQuarantinedCount})`}
-                      />
-                    </div>
-                  </div>
-
                   {/* Tab content */}
                   <div className="flex-1">
                     {activeTab === "brief" && (
@@ -556,20 +606,22 @@ export default function Home() {
                     )}
                   </div>
 
-                  {/* Added by you footer */}
-                  <AddedByYouBar
-                    items={manualItems}
-                    defaultExpanded={activeTab === "not_in_scope"}
-                    onAddItem={(text) =>
-                      setManualItems((prev) => [
-                        ...prev,
-                        { id: `manual-${Date.now()}`, text },
-                      ])
-                    }
-                    onRemoveItem={(id) =>
-                      setManualItems((prev) => prev.filter((m) => m.id !== id))
-                    }
-                  />
+                  {/* Added by you footer (Brief and Not in scope only) */}
+                  {activeTab !== "exclusions" && (
+                    <AddedByYouBar
+                      items={manualItems}
+                      defaultExpanded={activeTab === "not_in_scope"}
+                      onAddItem={(text) =>
+                        setManualItems((prev) => [
+                          ...prev,
+                          { id: `manual-${Date.now()}`, text },
+                        ])
+                      }
+                      onRemoveItem={(id) =>
+                        setManualItems((prev) => prev.filter((m) => m.id !== id))
+                      }
+                    />
+                  )}
                 </div>
 
                 {/* Right rail */}
@@ -601,7 +653,11 @@ export default function Home() {
         onDownload={handleDownloadFile}
       />
 
-      <Toast message={toastMessage} />
+      <Toast
+        message={toastMessage}
+        actionLabel={toastAction?.label}
+        onAction={toastAction?.onClick}
+      />
     </div>
   );
 }

@@ -71,9 +71,13 @@ export function ExportDrawer({
     const questionLines = brief.questions.map((q, idx) => `${idx + 1}. ${q.text}`);
 
     if (format === "email") {
+      const subjectLine =
+        scope === "deliverables"
+          ? "Subject: Draft scope summary — confirmed deliverables so far"
+          : `Subject: ${brief.emailSubject}`;
       const sections = [
         `Status: ${statusBanner}`,
-        `Subject: ${brief.emailSubject}`,
+        subjectLine,
         "",
         "Hi there,",
         "",
@@ -89,6 +93,12 @@ export function ExportDrawer({
       if (scope === "full" && brief.questions.length > 0) {
         sections.push("", "Open questions before quoting:", ...questionLines);
       }
+      sections.push(
+        "",
+        scope === "deliverables"
+          ? "Let me know if everything above looks accurate and I’ll share next steps."
+          : "Once you confirm these details, I’ll put together a clear quote and timeline!"
+      );
       return sanitize(sections.join("\n"));
     }
 
@@ -237,14 +247,14 @@ export function ExportDrawer({
 
         {/* Actions */}
         <div className="flex items-center justify-end gap-[8px] pt-1">
-          <Button variant="secondary" onClick={() => onCopy(outputText)}>
-            Copy
-          </Button>
           <Button
-            variant="primary"
+            variant="secondary"
             onClick={() => onDownload(filename, outputText)}
           >
             Download .{downloadExt}
+          </Button>
+          <Button variant="primary" onClick={() => onCopy(outputText)}>
+            {pendingCount > 0 ? "Copy draft brief" : "Copy final brief"}
           </Button>
         </div>
       </div>

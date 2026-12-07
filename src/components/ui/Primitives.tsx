@@ -127,15 +127,32 @@ export function StatusChip({
   );
 }
 
-export function Toast({ message }: { message: string | null }) {
+export function Toast({
+  message,
+  actionLabel,
+  onAction,
+}: {
+  message: string | null;
+  actionLabel?: string;
+  onAction?: () => void;
+}) {
   if (!message) return null;
   return (
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-6 right-6 z-50 rounded-[10px] bg-[#252923] px-4 py-3 text-[13px] font-medium text-white shadow-[0_8px_24px_rgba(37,41,35,0.18)]"
+      className="fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-[10px] bg-[#252923] px-4 py-3 text-[13px] font-medium text-white shadow-[0_8px_24px_rgba(37,41,35,0.18)]"
     >
-      {message}
+      <span>{message}</span>
+      {actionLabel && onAction && (
+        <button
+          type="button"
+          onClick={onAction}
+          className="rounded-[6px] bg-white/15 px-2.5 py-1 text-[12px] font-semibold text-[#dcece5] hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-white"
+        >
+          {actionLabel}
+        </button>
+      )}
     </div>
   );
 }

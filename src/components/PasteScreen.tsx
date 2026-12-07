@@ -1,6 +1,7 @@
 "use client";
 
-import { Lock } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Check, HelpCircle, Lock } from "lucide-react";
 import type {
   InstantScanResult,
   PrivacyMode,
@@ -8,11 +9,13 @@ import type {
   SampleKey,
 } from "@/lib/types";
 import { SAMPLES } from "@/lib/samples";
+import { scanClientMessage } from "@/lib/scanner/vagueTerms";
 import { Button, SegmentGroup, StatusChip } from "./ui/Primitives";
 
 interface PasteScreenProps {
   message: string;
   onMessageChange: (value: string) => void;
+  onClearMessage: () => void;
   activeSample: SampleKey | null;
   onSelectSample: (sample: SampleKey) => void;
   projectType: ProjectTypeOption;
@@ -38,6 +41,7 @@ const SAMPLE_LIST: SampleKey[] = ["bakery", "org", "brand"];
 export function PasteScreen({
   message,
   onMessageChange,
+  onClearMessage,
   activeSample,
   onSelectSample,
   projectType,
@@ -48,8 +52,48 @@ export function PasteScreen({
   onUseOffline,
   onReviewScope,
 }: PasteScreenProps) {
+  const [showScanHelp, setShowScanHelp] = useState(false);
   const charCount = message.length;
   const isValidLength = message.trim().length >= 10 && charCount <= 10000;
+
+  // Compute plain-React inline highlight segments for vague terms & explicit exclusions
+  const highlightSegments = useMemo(() => {
+    if (!message.trim()) return [];
+    const scan = scanClientMessage(message);
+    const active = scan.spans.filter(
+      (s) => s.kind === "vague" || s.kind === "negation"
+    );
+    if (active.length === 0) return [];
+
+    // Deduplicate overlapping spans (keep earliest/longest)
+    const nonOverlapping: typeof active = [];
+    for (const sp of active) {
+      const last = nonOverlapping[nonOverlapping.length - 1];
+      if (!last || sp.start >= last.end) {
+        nonOverlapping.push(sp);
+      }
+    }
+
+    const segments: {
+      text: string;
+      kind: "plain" | "vague" | "negation";
+    }[] = [];
+    let cursor = 0;
+    for (const sp of nonOverlapping) {
+      if (sp.start > cursor) {
+        segments.push({ text: message.slice(cursor, sp.start), kind: "plain" });
+      }
+      segments.push({
+        text: message.slice(sp.start, sp.end),
+        kind: sp.kind === "negation" ? "negation" : "vague",
+      });
+      cursor = sp.end;
+    }
+    if (cursor < message.length) {
+      segments.push({ text: message.slice(cursor), kind: "plain" });
+    }
+    return segments;
+  }, [message]);
 
   return (
     <section
@@ -57,13 +101,14 @@ export function PasteScreen({
       className="mx-auto w-full max-w-[880px] px-4 py-8 sm:px-0"
     >
       <div className="flex flex-col gap-[20px]">
-        {/* Heading */}
+        {/* Outcome Headline */}
         <div className="flex flex-col gap-[4px]">
           <h1
             id="paste-heading"
             className="text-[20px] font-semibold leading-[28px] text-[#252923]"
           >
-            Paste a client message.
+            Paste a messy client message — get a quote-ready scope brief and
+            polite clarifying questions in seconds.
           </h1>
           <p className="text-[14px] leading-[22px] text-[#686b63]">
             10–10,000 characters. Nothing leaves your browser until you review
@@ -71,33 +116,33 @@ export function PasteScreen({
           </p>
         </div>
 
-        {/* Samples */}
-        <div className="flex flex-wrap items-center gap-[8px]">
-          <span className="text-[12px] font-medium leading-[16px] text-[#686b63]">
-            Try a sample
-          </span>
-          {SAMPLE_LIST.map((key) => {
-            const preset = SAMPLES[key];
-            const isSelected = activeSample === key;
-            return (
-              <Button
-                key={key}
-                variant="secondary"
-                onClick={() => onSelectSample(key)}
-                className={
-                  isSelected
-                    ? "!border-[#34796e] !bg-[#e5f0ec] !text-[#1f5a4b]"
-                    : ""
-                }
-              >
-                {preset.label}
-              </Button>
-            );
-          })}
-        </div>
-
         {/* Composer */}
-        <div className="overflow-hidden rounded-[12px] border border-[#e7e5de] bg-white">
+        <div className="overflow-visible rounded-[12px] border border-[#e7e5de] bg-white">
+          {/* Separated helper bar for Samples */}
+          <div className="flex flex-wrap items-center gap-[8px] rounded-t-[12px] border-b border-[#e7e5de] bg-[#f7f6f2]/70 px-[16px] py-[10px]">
+            <span className="text-[12px] font-medium leading-[16px] text-[#686b63]">
+              Try a sample:
+            </span>
+            {SAMPLE_LIST.map((key) => {
+              const preset = SAMPLES[key];
+              const isSelected = activeSample === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => onSelectSample(key)}
+                  className={`inline-flex h-[30px] items-center rounded-[8px] border px-[12px] text-[12px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#34796e] ${
+                    isSelected
+                      ? "border-[#34796e] bg-[#e5f0ec] text-[#1f5a4b]"
+                      : "border-[#cfcdc3] bg-white text-[#252923] hover:bg-[#f0eee7]"
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
+          </div>
+
           <label htmlFor="client-message-input" className="sr-only">
             Client message
           </label>
@@ -108,15 +153,45 @@ export function PasteScreen({
             maxLength={10000}
             rows={5}
             placeholder="Paste an email, Slack message, or WhatsApp note from your client..."
-            className="min-h-[150px] w-full resize-y bg-white p-[20px] text-[16px] leading-[24px] text-[#252923] placeholder:text-[#686b63]/60 focus:outline-none"
+            className="min-h-[140px] w-full resize-y bg-white p-[20px] text-[16px] leading-[24px] text-[#252923] placeholder:text-[#686b63]/60 focus:outline-none"
           />
+
+          {/* Plain React text-node inline highlight preview */}
+          {highlightSegments.length > 0 && (
+            <div className="border-t border-[#e7e5de] bg-[#f7f6f2]/50 px-[20px] py-[10px]">
+              <p className="mb-[4px] text-[11px] font-medium uppercase tracking-wide text-[#686b63]">
+                Detected triggers
+              </p>
+              <p className="text-[13px] leading-[21px] text-[#252923]">
+                {highlightSegments.map((seg, i) =>
+                  seg.kind === "vague" ? (
+                    <mark
+                      key={i}
+                      className="rounded-[3px] bg-[#f7ebd1] px-[3px] py-[1px] text-[#7a5416] underline decoration-[#7a5416]/60"
+                    >
+                      {seg.text}
+                    </mark>
+                  ) : seg.kind === "negation" ? (
+                    <mark
+                      key={i}
+                      className="rounded-[3px] bg-[#f4e1df] px-[3px] py-[1px] text-[#8a3a33] underline decoration-[#8a3a33]/60"
+                    >
+                      {seg.text}
+                    </mark>
+                  ) : (
+                    <span key={i}>{seg.text}</span>
+                  )
+                )}
+              </p>
+            </div>
+          )}
 
           <div className="h-px w-full bg-[#e7e5de]" />
 
-          <div className="flex flex-wrap items-center gap-[10px] py-[8px] pl-[8px] pr-[16px]">
+          <div className="relative flex flex-wrap items-center gap-[10px] py-[8px] pl-[8px] pr-[16px]">
             <Button
               variant="ghost"
-              onClick={() => onMessageChange("")}
+              onClick={onClearMessage}
               disabled={charCount === 0}
             >
               Clear
@@ -129,7 +204,9 @@ export function PasteScreen({
             <StatusChip
               tone="unclear"
               label={`${instantScan.vagueTerms.length} ${
-                instantScan.vagueTerms.length === 1 ? "vague term" : "vague terms"
+                instantScan.vagueTerms.length === 1
+                  ? "vague term"
+                  : "vague terms"
               }`}
             />
             <StatusChip
@@ -141,9 +218,58 @@ export function PasteScreen({
             <StatusChip
               tone="excluded"
               label={`${instantScan.negations.length} ${
-                instantScan.negations.length === 1 ? "negation" : "negations"
+                instantScan.negations.length === 1
+                  ? "explicit exclusion"
+                  : "explicit exclusions"
               }`}
             />
+
+            <div className="relative">
+              <button
+                type="button"
+                aria-label="Explain instant scan indicators"
+                aria-expanded={showScanHelp}
+                aria-describedby="instant-scan-tooltip"
+                onClick={() => setShowScanHelp((v) => !v)}
+                onMouseEnter={() => setShowScanHelp(true)}
+                onMouseLeave={() => setShowScanHelp(false)}
+                onFocus={() => setShowScanHelp(true)}
+                onBlur={() => setShowScanHelp(false)}
+                className="inline-flex h-[22px] w-[22px] items-center justify-center rounded-full border border-[#cfcdc3] bg-[#f7f6f2] text-[#686b63] hover:text-[#252923] focus-visible:outline-2 focus-visible:outline-[#34796e]"
+              >
+                <HelpCircle className="h-[13px] w-[13px]" />
+              </button>
+
+              {showScanHelp && (
+                <div
+                  id="instant-scan-tooltip"
+                  role="tooltip"
+                  className="absolute bottom-full left-0 z-30 mb-2 w-[290px] rounded-[10px] border border-[#e7e5de] bg-white p-[12px] text-[12px] leading-[18px] text-[#252923] shadow-[0_8px_24px_rgba(37,41,35,0.14)]"
+                >
+                  <p className="font-semibold text-[#252923]">
+                    Why these matter before quoting:
+                  </p>
+                  <ul className="mt-1.5 flex flex-col gap-1 text-[#686b63]">
+                    <li>
+                      <strong className="text-[#7a5416]">Vague terms:</strong>{" "}
+                      Subjective words like “modern” or “quickly” that cause
+                      scope creep if unclarified.
+                    </li>
+                    <li>
+                      <strong className="text-[#4f524b]">Dates:</strong>{" "}
+                      Calendar deadlines detected automatically.
+                    </li>
+                    <li>
+                      <strong className="text-[#8a3a33]">
+                        Explicit exclusions:
+                      </strong>{" "}
+                      Items the client ruled out (“no…”, “skip…”), kept out of
+                      deliverables.
+                    </li>
+                  </ul>
+                </div>
+              )}
+            </div>
 
             <div className="flex-1" />
 
@@ -188,11 +314,13 @@ export function PasteScreen({
                   : "border border-[#e7e5de] bg-white hover:border-[#cfcdc3]"
               }`}
             >
-              <div className="flex items-center gap-[8px]">
+              <div className="flex w-full items-center gap-[8px]">
                 <RadioDot selected={privacyMode === "quick_ai"} />
                 <span className="text-[14px] font-medium leading-[22px] text-[#252923]">
                   Quick AI
                 </span>
+                <span className="flex-1" />
+                {privacyMode === "quick_ai" && <SelectedCheckBadge />}
               </div>
               <p className="text-[12px] leading-[18px] text-[#686b63]">
                 Sends your text as written to an external AI provider. Most
@@ -219,10 +347,14 @@ export function PasteScreen({
                 </span>
                 <span className="flex-1" />
                 <StatusChip tone="confirmed" label="Default" />
+                {privacyMode === "masked_ai" && <SelectedCheckBadge />}
               </div>
               <p className="text-[12px] leading-[18px] text-[#686b63]">
                 Hides names, emails, phones and amounts first. You review
                 exactly what is sent.
+              </p>
+              <p className="font-mono text-[11px] leading-[16px] text-[#1f5a4b]">
+                e.g. &quot;Apollo Corp&quot; → [Organization_A]
               </p>
             </button>
 
@@ -238,11 +370,13 @@ export function PasteScreen({
                   : "border border-[#e7e5de] bg-white hover:border-[#cfcdc3]"
               }`}
             >
-              <div className="flex items-center gap-[8px]">
+              <div className="flex w-full items-center gap-[8px]">
                 <RadioDot selected={privacyMode === "offline"} />
                 <span className="text-[14px] font-medium leading-[22px] text-[#252923]">
                   100% Local Offline
                 </span>
+                <span className="flex-1" />
+                {privacyMode === "offline" && <SelectedCheckBadge />}
               </div>
               <p className="text-[12px] leading-[18px] text-[#686b63]">
                 Rule-based scan in your browser. Reduced accuracy · 0 network
@@ -264,9 +398,10 @@ export function PasteScreen({
           <div className="flex-1" />
 
           <Button
-            variant="secondary"
+            variant="ghost"
             disabled={!isValidLength}
             onClick={onUseOffline}
+            className="text-[#686b63] hover:text-[#252923]"
           >
             Use Offline
           </Button>
@@ -275,7 +410,7 @@ export function PasteScreen({
             disabled={!isValidLength}
             onClick={onReviewScope}
           >
-            Review scope
+            Check scope →
           </Button>
         </div>
       </div>
@@ -296,6 +431,17 @@ function RadioDot({ selected }: { selected: boolean }) {
       {selected && (
         <span className="h-[8px] w-[8px] rounded-full bg-[#34796e]" />
       )}
+    </span>
+  );
+}
+
+function SelectedCheckBadge() {
+  return (
+    <span
+      aria-hidden="true"
+      className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full bg-[#34796e] text-white"
+    >
+      <Check className="h-[11px] w-[11px]" strokeWidth={2.75} />
     </span>
   );
 }

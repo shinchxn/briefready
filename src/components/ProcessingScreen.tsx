@@ -45,6 +45,14 @@ const INITIAL_CHECKS: VerificationCheck[] = [
   },
 ];
 
+const PLAIN_LABELS: Record<VerificationCheck["name"], string> = {
+  "Span Exists": "Checking exact quotes",
+  "Sentence Context": "Checking surrounding context",
+  "Contrastive Negation": "Checking client exclusions",
+  "Question Check": "Checking tentative questions",
+  "Semantic Expansion": "Checking for AI add-ons",
+};
+
 export function ProcessingScreen({
   originalText,
   isFallback,
@@ -56,11 +64,22 @@ export function ProcessingScreen({
   onComplete,
 }: ProcessingScreenProps) {
   const [checks, setChecks] = useState<VerificationCheck[]>(INITIAL_CHECKS);
+  const [elapsedMs, setElapsedMs] = useState(0);
   const [showDebugFallback, setShowDebugFallback] = useState(
     process.env.NODE_ENV === "development"
   );
   const sentences = splitSentences(originalText);
   const activeSentenceIdx = Math.min(2, Math.max(0, sentences.length - 1));
+
+  useEffect(() => {
+    if (isFallback) return;
+    const start = Date.now();
+    setElapsedMs(0);
+    const id = setInterval(() => {
+      setElapsedMs(Date.now() - start);
+    }, 100);
+    return () => clearInterval(id);
+  }, [isFallback]);
 
   useEffect(() => {
     if (
@@ -134,9 +153,19 @@ export function ProcessingScreen({
         {!isFallback ? (
           <div className="flex w-full max-w-[520px] flex-col gap-[20px]">
             <div className="flex flex-col gap-[6px]">
-              <h1 className="text-[20px] font-semibold leading-[28px] text-[#252923]">
-                Checking each claim against your message
-              </h1>
+              <div className="flex items-center justify-between gap-2">
+                <h1 className="text-[20px] font-semibold leading-[28px] text-[#252923]">
+                  Checking each claim against your message
+                </h1>
+                <span className="shrink-0 rounded-[6px] bg-[#f0eee7] px-[8px] py-[2px] font-mono text-[12px] text-[#686b63] tabular-nums">
+                  Step{" "}
+                  {Math.min(
+                    checks.length,
+                    checks.filter((c) => c.status === "passed").length + 1
+                  )}{" "}
+                  of {checks.length} · {(elapsedMs / 1000).toFixed(1)}s
+                </span>
+              </div>
               <p className="text-[14px] leading-[22px] text-[#686b63]">
                 A check is marked done only after it has really finished.
               </p>
@@ -161,6 +190,7 @@ export function ProcessingScreen({
 
                     <div className="flex flex-1 flex-col gap-[2px]">
                       <span
+                        title={`Technical check: ${check.name}`}
                         className={`text-[14px] leading-[22px] ${
                           check.status === "waiting"
                             ? "text-[#686b63]"
@@ -169,7 +199,7 @@ export function ProcessingScreen({
                             : "text-[#252923]"
                         }`}
                       >
-                        {check.name}
+                        {PLAIN_LABELS[check.name]}
                       </span>
                       <span className="text-[12px] leading-[18px] text-[#686b63]">
                         {check.description}
