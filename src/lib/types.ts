@@ -39,6 +39,7 @@ export interface ScopeItem {
   title: string;
   detail: string;
   quote?: string;
+  span?: [number, number];
   enclosingSentence?: string;
   explanation?: string;
   wordingNote?: string;
@@ -52,6 +53,7 @@ export interface OpenDecisionItem {
   statusLabel: string;
   kind: "unclear" | "missing";
   quote?: string;
+  span?: [number, number];
   enclosingSentence?: string;
   wordingNote?: string;
   explanation?: string;
@@ -96,6 +98,9 @@ export interface BriefWorkspaceData {
   questions: ClientQuestion[];
   maxQuestions: number;
   emailSubject: string;
+  isLocalFallback?: boolean;
+  accuracyNotice?: string;
+  fallbackReason?: string;
 }
 
 export interface InstantScanResult {
