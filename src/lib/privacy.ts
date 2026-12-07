@@ -79,3 +79,15 @@ export function maskClientText(
 
   return { maskedText: working, replacements };
 }
+
+export function rehydrateText(
+  text: string,
+  replacements: MaskReplacement[]
+): string {
+  let out = text;
+  for (const rep of replacements) {
+    if (!rep.placeholder) continue;
+    out = out.split(rep.placeholder).join(rep.original);
+  }
+  return out;
+}

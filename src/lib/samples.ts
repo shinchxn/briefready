@@ -432,43 +432,17 @@ export const SAMPLES: Record<SampleKey, SamplePreset> = {
   },
 };
 
-const VAGUE_WORDS = [
-  "modern",
-  "quickly",
-  "asap",
-  "clean",
-  "simple",
-  "fast",
-  "soon",
-  "tight",
-  "rough",
-  "maybe",
-  "realistic",
-  "nice",
-];
-
-const DATE_PATTERN =
-  /\b(\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{1,2}(?:st|nd|rd|th)?|q[1-4]|the\s+\d{1,2}(?:st|nd|rd|th)|next\s+(?:week|month)|in\s+\d+\s+(?:days|weeks|months))\b/gi;
-
-const NEGATION_PATTERN =
-  /\b(?:no|not|without|don't|do not|never|exclude)\b[^.!?]*/gi;
+import { scanClientMessage } from "./scanner/vagueTerms";
 
 export function runInstantScan(text: string): InstantScanResult {
-  const lower = text.toLowerCase();
-  const vagueTerms: string[] = [];
-  for (const word of VAGUE_WORDS) {
-    const regex = new RegExp(`\\b${word}\\b`, "i");
-    if (regex.test(lower)) {
-      vagueTerms.push(word);
-    }
-  }
-
-  const dates = Array.from(text.matchAll(DATE_PATTERN)).map((m) => m[0]);
-  const negations = Array.from(text.matchAll(NEGATION_PATTERN)).map((m) =>
-    m[0].trim()
-  );
-
-  return { vagueTerms, dates, negations };
+  const scan = scanClientMessage(text);
+  return {
+    vagueTerms: scan.vagueTerms
+      .filter((v) => !v.downgradedToNote)
+      .map((v) => v.term),
+    dates: scan.dates.map((d) => d.text),
+    negations: scan.negations.map((n) => n.text),
+  };
 }
 
 export function splitSentences(text: string): string[] {
