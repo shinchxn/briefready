@@ -1,0 +1,696 @@
+{
+  "website": [
+    {
+      "id": "page_count",
+      "label": "Page count & sitemap",
+      "category": "scope",
+      "riskWeight": 3.0,
+      "blocksQuote": true,
+      "matchKeywords": [
+        "pages",
+        "-page",
+        "page site",
+        "sitemap",
+        "single page",
+        "one page",
+        "landing page",
+        "page count"
+      ],
+      "defaultQuestion": "How many pages do you need, and which ones should the site include?"
+    },
+    {
+      "id": "core_features",
+      "label": "Core functional features",
+      "category": "scope",
+      "riskWeight": 3.0,
+      "blocksQuote": true,
+      "matchKeywords": [
+        "feature",
+        "booking",
+        "checkout",
+        "e-commerce",
+        "ecommerce",
+        "online ordering",
+        "contact form",
+        "login",
+        "payment",
+        "cms",
+        "blog",
+        "gallery",
+        "portal",
+        "dashboard",
+        "newsletter"
+      ],
+      "defaultQuestion": "Which core features must the site have (e.g. forms, online shop, bookings, login)?"
+    },
+    {
+      "id": "budget",
+      "label": "Budget range",
+      "category": "budget",
+      "riskWeight": 2.0,
+      "blocksQuote": true,
+      "matchKeywords": [
+        "budget",
+        "$",
+        "₹",
+        "£",
+        "usd",
+        "inr",
+        "eur",
+        "fixed price",
+        "hourly rate",
+        "rupees",
+        "dollars",
+        "lakh"
+      ],
+      "defaultQuestion": "What budget range should I work within?"
+    },
+    {
+      "id": "launch_date",
+      "label": "Hard target launch date",
+      "category": "timeline",
+      "riskWeight": 2.0,
+      "blocksQuote": true,
+      "matchKeywords": [
+        "deadline",
+        "launch by",
+        "launch before",
+        "launch on",
+        "launch in",
+        "go live",
+        "go-live",
+        "live by",
+        "live in",
+        "due by",
+        "due on",
+        "need it by",
+        "needed by",
+        "delivered by",
+        "deliver by",
+        "by end of",
+        "target date"
+      ],
+      "defaultQuestion": "Is there a hard launch date I need to hit?"
+    },
+    {
+      "id": "content_ownership",
+      "label": "Content & media ownership",
+      "category": "dependency",
+      "riskWeight": 1.5,
+      "blocksQuote": false,
+      "matchKeywords": [
+        "provide the text",
+        "send the photos",
+        "our photos",
+        "our content",
+        "we will provide",
+        "we'll provide",
+        "we will send",
+        "write the copy",
+        "stock photo",
+        "existing content",
+        "existing logo",
+        "our logo",
+        "brand assets"
+      ],
+      "defaultQuestion": "Will you provide the text, images and logo, or should I create them?"
+    },
+    {
+      "id": "revisions",
+      "label": "Revision round limit",
+      "category": "acceptance",
+      "riskWeight": 1.5,
+      "blocksQuote": false,
+      "matchKeywords": [
+        "revision",
+        "revisions",
+        "rounds of",
+        "round of",
+        "changes included"
+      ],
+      "defaultQuestion": "How many rounds of revisions should be included?"
+    },
+    {
+      "id": "hosting",
+      "label": "Hosting, domain & handover",
+      "category": "dependency",
+      "riskWeight": 1.5,
+      "blocksQuote": false,
+      "matchKeywords": [
+        "hosting",
+        "domain",
+        "handover",
+        "hand over",
+        "deploy"
+      ],
+      "defaultQuestion": "Do you already have hosting and a domain, and how should the site be handed over?"
+    },
+    {
+      "id": "definition_of_done",
+      "label": "Definition of done",
+      "category": "acceptance",
+      "riskWeight": 1.5,
+      "blocksQuote": false,
+      "matchKeywords": [
+        "acceptance",
+        "sign off",
+        "sign-off",
+        "approval",
+        "definition of done",
+        "done when",
+        "complete when"
+      ],
+      "defaultQuestion": "What needs to be true for you to consider the project complete and signed off?"
+    }
+  ],
+  "app": [
+    {
+      "id": "platforms",
+      "label": "Target platforms & browsers",
+      "category": "scope",
+      "riskWeight": 3.0,
+      "blocksQuote": true,
+      "matchKeywords": [
+        "ios",
+        "android",
+        "web app",
+        "mobile app",
+        "browser",
+        "chrome",
+        "safari",
+        "desktop",
+        "pwa",
+        "platform"
+      ],
+      "defaultQuestion": "Which platforms should it run on (web, iOS, Android) and which browsers matter?"
+    },
+    {
+      "id": "roles_auth",
+      "label": "User roles & authentication",
+      "category": "scope",
+      "riskWeight": 3.0,
+      "blocksQuote": true,
+      "matchKeywords": [
+        "log in",
+        "login",
+        "sign in",
+        "sign up",
+        "signup",
+        "authentication",
+        "admin",
+        "roles",
+        "sso",
+        "users can"
+      ],
+      "defaultQuestion": "Who will use it, do they need accounts, and are there different roles (e.g. admin vs regular user)?"
+    },
+    {
+      "id": "data_workflows",
+      "label": "Core data entities & workflows",
+      "category": "scope",
+      "riskWeight": 3.0,
+      "blocksQuote": true,
+      "matchKeywords": [
+        "track",
+        "manage",
+        "booking",
+        "orders",
+        "inventory",
+        "workflow",
+        "database",
+        "records",
+        "schedule",
+        "notifications",
+        "upload",
+        "reports"
+      ],
+      "defaultQuestion": "What are the main things the app stores, and what are the key steps a user goes through?"
+    },
+    {
+      "id": "budget",
+      "label": "Budget range",
+      "category": "budget",
+      "riskWeight": 2.0,
+      "blocksQuote": true,
+      "matchKeywords": [
+        "budget",
+        "$",
+        "₹",
+        "£",
+        "usd",
+        "inr",
+        "eur",
+        "fixed price",
+        "hourly rate",
+        "rupees",
+        "dollars",
+        "lakh"
+      ],
+      "defaultQuestion": "What budget range should I work within?"
+    },
+    {
+      "id": "integrations",
+      "label": "External APIs & integrations",
+      "category": "dependency",
+      "riskWeight": 2.0,
+      "blocksQuote": false,
+      "matchKeywords": [
+        "api",
+        "integrate",
+        "integration",
+        "stripe",
+        "payment",
+        "shopify",
+        "twilio",
+        "google maps",
+        "firebase",
+        "webhook"
+      ],
+      "defaultQuestion": "Does it need to connect to any external services or APIs (payments, maps, email, existing systems)?"
+    },
+    {
+      "id": "deadline",
+      "label": "Hard target deadline",
+      "category": "timeline",
+      "riskWeight": 2.0,
+      "blocksQuote": true,
+      "matchKeywords": [
+        "deadline",
+        "launch by",
+        "launch before",
+        "launch on",
+        "launch in",
+        "go live",
+        "go-live",
+        "live by",
+        "live in",
+        "due by",
+        "due on",
+        "need it by",
+        "needed by",
+        "delivered by",
+        "deliver by",
+        "by end of",
+        "target date"
+      ],
+      "defaultQuestion": "Is there a hard deadline for the first release?"
+    },
+    {
+      "id": "deploy_qa",
+      "label": "Deployment & QA criteria",
+      "category": "acceptance",
+      "riskWeight": 1.5,
+      "blocksQuote": false,
+      "matchKeywords": [
+        "deploy",
+        "testing",
+        "qa",
+        "staging",
+        "app store",
+        "play store",
+        "hosting",
+        "release",
+        "uat",
+        "acceptance"
+      ],
+      "defaultQuestion": "Where should it be deployed, and what testing or acceptance criteria apply?"
+    }
+  ],
+  "design": [
+    {
+      "id": "deliverables",
+      "label": "Deliverable list & variants",
+      "category": "scope",
+      "riskWeight": 3.0,
+      "blocksQuote": true,
+      "matchKeywords": [
+        "logo",
+        "poster",
+        "flyer",
+        "banner",
+        "templates",
+        "mockup",
+        "icons",
+        "illustration",
+        "brand kit",
+        "business card",
+        "social media posts",
+        "screens"
+      ],
+      "defaultQuestion": "Exactly which deliverables do you need, and how many variants of each?"
+    },
+    {
+      "id": "source_files",
+      "label": "Editable source file formats",
+      "category": "acceptance",
+      "riskWeight": 2.0,
+      "blocksQuote": false,
+      "matchKeywords": [
+        "figma",
+        "svg",
+        ".ai",
+        "psd",
+        "source file",
+        "editable",
+        "vector",
+        "eps"
+      ],
+      "defaultQuestion": "Which file formats do you need, and do you need the editable source files?"
+    },
+    {
+      "id": "budget",
+      "label": "Budget range",
+      "category": "budget",
+      "riskWeight": 2.0,
+      "blocksQuote": true,
+      "matchKeywords": [
+        "budget",
+        "$",
+        "₹",
+        "£",
+        "usd",
+        "inr",
+        "eur",
+        "fixed price",
+        "hourly rate",
+        "rupees",
+        "dollars",
+        "lakh"
+      ],
+      "defaultQuestion": "What budget range should I work within?"
+    },
+    {
+      "id": "audience_refs",
+      "label": "Target audience & visual references",
+      "category": "dependency",
+      "riskWeight": 1.5,
+      "blocksQuote": false,
+      "matchKeywords": [
+        "audience",
+        "reference",
+        "inspiration",
+        "moodboard",
+        "brand colors",
+        "brand colours",
+        "brand guidelines",
+        "style guide",
+        "competitor"
+      ],
+      "defaultQuestion": "Who is the target audience, and do you have references or brand guidelines I should follow?"
+    },
+    {
+      "id": "assets",
+      "label": "Copy/asset dependencies",
+      "category": "dependency",
+      "riskWeight": 1.5,
+      "blocksQuote": false,
+      "matchKeywords": [
+        "our copy",
+        "provide the text",
+        "we will provide",
+        "we'll provide",
+        "you'll provide",
+        "our photos",
+        "existing logo",
+        "brand assets",
+        "supplied",
+        "will send"
+      ],
+      "defaultQuestion": "Who supplies the text, photos and other assets that go into the designs?"
+    },
+    {
+      "id": "revisions",
+      "label": "Revision round limit",
+      "category": "acceptance",
+      "riskWeight": 1.5,
+      "blocksQuote": false,
+      "matchKeywords": [
+        "revision",
+        "revisions",
+        "rounds of",
+        "round of",
+        "changes included"
+      ],
+      "defaultQuestion": "How many rounds of revisions should be included?"
+    },
+    {
+      "id": "deadline",
+      "label": "Hard target deadline",
+      "category": "timeline",
+      "riskWeight": 2.0,
+      "blocksQuote": true,
+      "matchKeywords": [
+        "deadline",
+        "launch by",
+        "launch before",
+        "launch on",
+        "launch in",
+        "go live",
+        "go-live",
+        "live by",
+        "live in",
+        "due by",
+        "due on",
+        "need it by",
+        "needed by",
+        "delivered by",
+        "deliver by",
+        "by end of",
+        "target date"
+      ],
+      "defaultQuestion": "Is there a hard deadline for delivery?"
+    }
+  ],
+  "copy": [
+    {
+      "id": "deliverables_length",
+      "label": "Deliverable count & word length",
+      "category": "scope",
+      "riskWeight": 3.0,
+      "blocksQuote": true,
+      "matchKeywords": [
+        "words",
+        "word count",
+        "blog posts",
+        "articles",
+        "emails",
+        "product descriptions",
+        "newsletter",
+        "scripts",
+        "captions",
+        "posts"
+      ],
+      "defaultQuestion": "How many pieces do you need, and roughly how long should each one be?"
+    },
+    {
+      "id": "audience_tone",
+      "label": "Target audience & tone",
+      "category": "scope",
+      "riskWeight": 2.0,
+      "blocksQuote": false,
+      "matchKeywords": [
+        "tone",
+        "audience",
+        "voice",
+        "friendly",
+        "formal",
+        "gen z",
+        "target readers",
+        "readers"
+      ],
+      "defaultQuestion": "Who is the target audience, and what tone should the writing have?"
+    },
+    {
+      "id": "budget",
+      "label": "Budget range",
+      "category": "budget",
+      "riskWeight": 2.0,
+      "blocksQuote": true,
+      "matchKeywords": [
+        "budget",
+        "$",
+        "₹",
+        "£",
+        "usd",
+        "inr",
+        "eur",
+        "fixed price",
+        "hourly rate",
+        "rupees",
+        "dollars",
+        "lakh"
+      ],
+      "defaultQuestion": "What budget range should I work within?"
+    },
+    {
+      "id": "seo",
+      "label": "SEO keywords & intent",
+      "category": "dependency",
+      "riskWeight": 1.5,
+      "blocksQuote": false,
+      "matchKeywords": [
+        "seo",
+        "keyword",
+        "keywords",
+        "search intent"
+      ],
+      "defaultQuestion": "Do you have target SEO keywords or search intent I should write for?"
+    },
+    {
+      "id": "sme_access",
+      "label": "SME research access",
+      "category": "dependency",
+      "riskWeight": 1.5,
+      "blocksQuote": false,
+      "matchKeywords": [
+        "interview",
+        "subject matter",
+        "sme",
+        "research",
+        "source material",
+        "background material"
+      ],
+      "defaultQuestion": "Will I have access to experts or source material for research?"
+    },
+    {
+      "id": "revisions",
+      "label": "Revision round limit",
+      "category": "acceptance",
+      "riskWeight": 1.5,
+      "blocksQuote": false,
+      "matchKeywords": [
+        "revision",
+        "revisions",
+        "rounds of",
+        "round of",
+        "changes included"
+      ],
+      "defaultQuestion": "How many rounds of revisions should be included?"
+    },
+    {
+      "id": "deadline",
+      "label": "Hard target deadline",
+      "category": "timeline",
+      "riskWeight": 2.0,
+      "blocksQuote": true,
+      "matchKeywords": [
+        "deadline",
+        "launch by",
+        "launch before",
+        "launch on",
+        "launch in",
+        "go live",
+        "go-live",
+        "live by",
+        "live in",
+        "due by",
+        "due on",
+        "need it by",
+        "needed by",
+        "delivered by",
+        "deliver by",
+        "by end of",
+        "target date"
+      ],
+      "defaultQuestion": "Is there a hard deadline for delivery?"
+    }
+  ],
+  "general": [
+    {
+      "id": "deliverables",
+      "label": "Primary deliverables",
+      "category": "scope",
+      "riskWeight": 3.0,
+      "blocksQuote": true,
+      "matchKeywords": [
+        "deliverable",
+        "deliverables",
+        "scope of work"
+      ],
+      "defaultQuestion": "What exactly should be delivered at the end of this project?"
+    },
+    {
+      "id": "budget",
+      "label": "Budget range",
+      "category": "budget",
+      "riskWeight": 2.0,
+      "blocksQuote": true,
+      "matchKeywords": [
+        "budget",
+        "$",
+        "₹",
+        "£",
+        "usd",
+        "inr",
+        "eur",
+        "fixed price",
+        "hourly rate",
+        "rupees",
+        "dollars",
+        "lakh"
+      ],
+      "defaultQuestion": "What budget range should I work within?"
+    },
+    {
+      "id": "deadline",
+      "label": "Hard target deadline",
+      "category": "timeline",
+      "riskWeight": 2.0,
+      "blocksQuote": true,
+      "matchKeywords": [
+        "deadline",
+        "launch by",
+        "launch before",
+        "launch on",
+        "launch in",
+        "go live",
+        "go-live",
+        "live by",
+        "live in",
+        "due by",
+        "due on",
+        "need it by",
+        "needed by",
+        "delivered by",
+        "deliver by",
+        "by end of",
+        "target date"
+      ],
+      "defaultQuestion": "Is there a hard deadline?"
+    },
+    {
+      "id": "client_inputs",
+      "label": "Client-supplied inputs",
+      "category": "dependency",
+      "riskWeight": 1.5,
+      "blocksQuote": false,
+      "matchKeywords": [
+        "will provide",
+        "we'll provide",
+        "will send",
+        "we will send",
+        "our content",
+        "our photos",
+        "assets"
+      ],
+      "defaultQuestion": "What will you provide (content, access, assets), and by when?"
+    },
+    {
+      "id": "revisions_approval",
+      "label": "Revision & approval process",
+      "category": "acceptance",
+      "riskWeight": 1.5,
+      "blocksQuote": false,
+      "matchKeywords": [
+        "revision",
+        "approval",
+        "approve",
+        "sign off",
+        "sign-off",
+        "feedback rounds",
+        "rounds of"
+      ],
+      "defaultQuestion": "How many revision rounds are included, and who signs off?"
+    }
+  ]
+}
