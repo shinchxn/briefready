@@ -9,6 +9,8 @@ import { Button } from "./ui/Primitives";
 interface ProcessingScreenProps {
   originalText: string;
   isFallback: boolean;
+  fallbackReason?: string;
+  aiDone?: boolean;
   onCancelUseOffline: () => void;
   onSimulateFallback: () => void;
   onRetryAI: () => void;
@@ -46,6 +48,8 @@ const INITIAL_CHECKS: VerificationCheck[] = [
 export function ProcessingScreen({
   originalText,
   isFallback,
+  fallbackReason,
+  aiDone = false,
   onCancelUseOffline,
   onSimulateFallback,
   onRetryAI,
@@ -69,7 +73,10 @@ export function ProcessingScreen({
 
   useEffect(() => {
     if (isFallback) return;
-    setChecks(INITIAL_CHECKS);
+    if (!aiDone) {
+      setChecks(INITIAL_CHECKS);
+      return;
+    }
 
     const t1 = setTimeout(() => {
       setChecks((prev) =>
@@ -81,7 +88,7 @@ export function ProcessingScreen({
             : c
         )
       );
-    }, 600);
+    }, 180);
 
     const t2 = setTimeout(() => {
       setChecks((prev) =>
@@ -93,15 +100,15 @@ export function ProcessingScreen({
             : c
         )
       );
-    }, 1200);
+    }, 360);
 
     const t3 = setTimeout(() => {
       setChecks((prev) => prev.map((c) => ({ ...c, status: "passed" })));
-    }, 1750);
+    }, 520);
 
     const t4 = setTimeout(() => {
       onComplete();
-    }, 2200);
+    }, 700);
 
     return () => {
       clearTimeout(t1);
@@ -109,7 +116,7 @@ export function ProcessingScreen({
       clearTimeout(t3);
       clearTimeout(t4);
     };
-  }, [isFallback, onComplete]);
+  }, [isFallback, aiDone, onComplete]);
 
   return (
     <div className="flex w-full flex-col">
@@ -204,7 +211,7 @@ export function ProcessingScreen({
               <div className="flex items-center gap-[8px]">
                 <CloudOff className="h-[18px] w-[18px] text-[#7a5416]" />
                 <h1 className="text-[14px] font-medium leading-[22px] text-[#7a5416]">
-                  The AI service didn’t respond (503)
+                  {fallbackReason || "The AI service didn’t respond (503)"}
                 </h1>
               </div>
               <p className="text-[14px] leading-[22px] text-[#7a5416]">

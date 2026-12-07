@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { CloudOff } from "lucide-react";
 import type {
   BriefWorkspaceData,
   ManualScopeItem,
+  MaskReplacement,
   OpenDecisionItem,
   PrivacyMode,
   ProjectTypeOption,
@@ -12,10 +14,10 @@ import type {
   WorkspaceTab,
 } from "@/lib/types";
 import {
-  buildLocalBriefFromText,
   runInstantScan,
   SAMPLES,
 } from "@/lib/samples";
+import { runBriefReady } from "@/lib/runBriefReady";
 import { AppHeader } from "@/components/AppHeader";
 import { PasteScreen } from "@/components/PasteScreen";
 import { PrivacyReviewModal } from "@/components/PrivacyReviewModal";
@@ -56,6 +58,13 @@ export default function Home() {
   const [privacyModalOpen, setPrivacyModalOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [processingDone, setProcessingDone] = useState(false);
+  const [pendingBrief, setPendingBrief] = useState<BriefWorkspaceData | null>(
+    null
+  );
+  const [fallbackReason, setFallbackReason] = useState<string | undefined>(
+    undefined
+  );
 
   const [brief, setBrief] = useState<BriefWorkspaceData>(() =>
     cloneBrief(SAMPLES.bakery.brief)
@@ -135,13 +144,6 @@ export default function Home() {
     []
   );
 
-  const resolveBriefForCurrentInput = useCallback((): BriefWorkspaceData => {
-    if (activeSample && message.trim() === SAMPLES[activeSample].message.trim()) {
-      return SAMPLES[activeSample].brief;
-    }
-    return buildLocalBriefFromText(message);
-  }, [activeSample, message]);
-
   const handleSelectSample = (sample: SampleKey) => {
     setActiveSample(sample);
     setMessage(SAMPLES[sample].message);
@@ -155,29 +157,78 @@ export default function Home() {
     }
   };
 
-  const handleReviewScope = () => {
+  const handleReviewScope = async () => {
     if (message.trim().length < 10) return;
     if (privacyMode === "offline") {
-      loadWorkspaceBrief(resolveBriefForCurrentInput());
+      const res = await runBriefReady({
+        text: message,
+        projectType,
+        mode: "offline",
+      });
+      loadWorkspaceBrief(res.brief);
       return;
     }
     setPrivacyModalOpen(true);
   };
 
-  const handleUseOffline = () => {
+  const handleUseOffline = async () => {
     setPrivacyModalOpen(false);
     setPrivacyMode("offline");
-    loadWorkspaceBrief(resolveBriefForCurrentInput());
+    const res = await runBriefReady({
+      text: message,
+      projectType,
+      mode: "offline",
+    });
+    loadWorkspaceBrief(res.brief);
   };
 
-  const handleConfirmSendToAI = () => {
+  const executeAIFlow = async (
+    outboundText: string,
+    modeToUse: PrivacyMode,
+    replacements: MaskReplacement[] = []
+  ) => {
     setPrivacyModalOpen(false);
+    setProcessingDone(false);
+    setFallbackReason(undefined);
+    setPendingBrief(null);
     setStage("processing");
+
+    const res = await runBriefReady({
+      text: outboundText,
+      originalText: message,
+      replacements,
+      projectType,
+      mode: modeToUse,
+    });
+
+    setPendingBrief(res.brief);
+    if (res.didFallback) {
+      setPrivacyMode("offline");
+      setFallbackReason(res.fallbackReason);
+      setStage("processing_fallback");
+    } else {
+      setProcessingDone(true);
+    }
+  };
+
+  const handleConfirmSendToAI = (
+    outboundText: string,
+    replacements: MaskReplacement[]
+  ) => {
+    void executeAIFlow(outboundText, privacyMode, replacements);
   };
 
   const handleProcessingComplete = useCallback(() => {
-    loadWorkspaceBrief(resolveBriefForCurrentInput());
-  }, [loadWorkspaceBrief, resolveBriefForCurrentInput]);
+    if (pendingBrief) {
+      loadWorkspaceBrief(pendingBrief);
+      return;
+    }
+    void runBriefReady({
+      text: message,
+      projectType,
+      mode: "offline",
+    }).then((res) => loadWorkspaceBrief(res.brief));
+  }, [pendingBrief, loadWorkspaceBrief, message, projectType]);
 
   const handleNewBrief = () => {
     setPrivacyModalOpen(false);
@@ -330,14 +381,17 @@ export default function Home() {
           <ProcessingScreen
             originalText={message}
             isFallback={stage === "processing_fallback"}
+            fallbackReason={fallbackReason}
+            aiDone={processingDone}
             onCancelUseOffline={handleUseOffline}
             onSimulateFallback={() => {
               setPrivacyMode("offline");
+              setFallbackReason("The AI service didn’t respond (503)");
               setStage("processing_fallback");
             }}
             onRetryAI={() => {
               setPrivacyMode("masked_ai");
-              setStage("processing");
+              void executeAIFlow(message, "masked_ai");
             }}
             onComplete={handleProcessingComplete}
           />
@@ -345,6 +399,15 @@ export default function Home() {
 
         {stage === "workspace" && (
           <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col">
+            {(brief.isLocalFallback || privacyMode === "offline") && (
+              <div className="flex h-[36px] w-full items-center gap-[8px] bg-[#f7ebd1] px-4 sm:px-[32px]">
+                <CloudOff className="h-[14px] w-[14px] shrink-0 text-[#7a5416]" />
+                <span className="truncate text-[12px] font-medium leading-[16px] text-[#7a5416]">
+                  {brief.accuracyNotice ||
+                    "Rule-Based Local Scan · Reduced Accuracy · 0 Network Requests"}
+                </span>
+              </div>
+            )}
             {activeTab === "questions" ? (
               <ClientQuestionsTab
                 brief={brief}

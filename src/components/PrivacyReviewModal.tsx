@@ -12,7 +12,7 @@ interface PrivacyReviewModalProps {
   privacyMode: PrivacyMode;
   onClose: () => void;
   onUseOffline: () => void;
-  onConfirmSend: (maskedText: string) => void;
+  onConfirmSend: (maskedText: string, replacements: MaskReplacement[]) => void;
 }
 
 export function PrivacyReviewModal({
@@ -298,7 +298,9 @@ export function PrivacyReviewModal({
           </Button>
           <Button
             variant="primary"
-            onClick={() => onConfirmSend(maskResult.maskedText)}
+            onClick={() =>
+              onConfirmSend(maskResult.maskedText, maskResult.replacements)
+            }
           >
             {privacyMode === "quick_ai"
               ? "Send text to AI"
