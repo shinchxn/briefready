@@ -1,16 +1,33 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import DOMPurify from "isomorphic-dompurify";
 import { maskText, unmaskResult } from "../../src/lib/privacy";
 import { detectInjectionSignals } from "../../src/lib/privacy/injectionDetector";
 import nextConfig from "../../next.config";
 
 describe("XSS & ReDoS Security Checks", () => {
   it("CSP headers block inline scripts and external connect-src", async () => {
+    assert.ok(nextConfig.headers, "nextConfig.headers must be defined");
     const rules = await nextConfig.headers();
-    const csp = rules[0].headers.find((h) => h.key === "Content-Security-Policy")?.value ?? "";
+    const csp =
+      rules[0].headers.find((h) => h.key === "Content-Security-Policy")?.value ?? "";
     assert.ok(csp.includes("script-src 'self'"));
     assert.ok(csp.includes("connect-src 'self'"));
     assert.ok(csp.includes("object-src 'none'"));
+  });
+
+  it("isomorphic-dompurify strips executable scripts and event handlers", () => {
+    const dirtySamples = [
+      "<script>alert(1)</script><p>Safe brief</p>",
+      '<a href="javascript:alert(1)">click</a>',
+      "<img src=x onerror=alert(1)>",
+    ];
+    for (const dirty of dirtySamples) {
+      const clean = DOMPurify.sanitize(dirty);
+      assert.equal(clean.toLowerCase().includes("<script"), false);
+      assert.equal(clean.toLowerCase().includes("javascript:"), false);
+      assert.equal(clean.toLowerCase().includes("onerror"), false);
+    }
   });
 
   it("XSS payloads in client text do not break maskText or unmaskResult", () => {
