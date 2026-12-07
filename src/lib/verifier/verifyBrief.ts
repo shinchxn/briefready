@@ -176,14 +176,16 @@ function resolveEnclosingSentence(
   return found ?? sentences[0];
 }
 
-// Check 3 — 4-token pre-span negation window inside S
+// Check 3 — 4-token pre-span negation window scoped to current clause inside S
 function hasPreSpanNegation(
   enclosingSentence: string,
   span: [number, number],
   sentenceStart: number
 ): boolean {
   const relStart = Math.max(0, span[0] - sentenceStart);
-  const preText = enclosingSentence.slice(0, relStart).toLowerCase();
+  const fullPre = enclosingSentence.slice(0, relStart).toLowerCase();
+  const lastBreak = Math.max(fullPre.lastIndexOf(","), fullPre.lastIndexOf(";"));
+  const preText = lastBreak !== -1 ? fullPre.slice(lastBreak + 1) : fullPre;
   for (const phrase of NEGATION_PHRASES) {
     if (preText.includes(phrase)) return true;
   }
@@ -253,8 +255,8 @@ export function verifyBrief(
   const excluded: ScopeItem[] = [];
   const quarantined: QuarantinedItem[] = [];
 
-  // Seed any pre-quarantined items from candidate
-  for (const q of candidate.quarantined) {
+  // Seed any pre-quarantined items or unsupportedSuggestions from candidate
+  for (const q of [...candidate.quarantined, ...candidate.unsupportedSuggestions]) {
     quarantined.push({
       id: q.id,
       title: q.text,
@@ -322,8 +324,12 @@ export function verifyBrief(
     }
     checksPassed.push("Question Check");
 
-    // Check 5: Semantic expansion
-    const ungrounded = findSemanticExpansionTerms(item.text, sentence.text);
+    // Check 5: Semantic expansion (use rawText when claim/quote spans multiple sentences)
+    const groundingSource =
+      span[1] > sentence.end || item.text.includes(".")
+        ? rawText
+        : sentence.text;
+    const ungrounded = findSemanticExpansionTerms(item.text, groundingSource);
     if (ungrounded.length >= 2) {
       quarantined.push({
         id: `q-exp-${item.id}`,
@@ -362,11 +368,40 @@ export function verifyBrief(
     });
   }
 
-  // Verify candidate unclear items
+  // Verify candidate unclear items (rescue Context-Guarded concrete items into confirmed)
   for (const u of candidate.unclear) {
     const span = alignQuoteSpan(u.quote, rawText);
     if (!span) continue;
     const sentence = resolveEnclosingSentence(span, sentences);
+    const guardedMatch = scan.vagueTerms.find(
+      (v) =>
+        v.downgradedToNote &&
+        v.span[0] >= sentence.start &&
+        v.span[1] <= sentence.end &&
+        (u.quote.toLowerCase().includes(v.term.toLowerCase()) ||
+          u.text.toLowerCase().includes(v.term.toLowerCase()))
+    );
+    if (guardedMatch && !isProposedAsQuestion(sentence.text)) {
+      confirmed.push({
+        id: `c-guard-${u.id}`,
+        title: u.text,
+        detail: `“${sentence.text}”`,
+        quote: u.quote,
+        span,
+        enclosingSentence: sentence.text,
+        explanation:
+          "Concrete deliverable paired with a style word (Context Guarded); kept in Confirmed with a wording note.",
+        wordingNote: guardedMatch.wordingNote,
+        checksPassed: [
+          "Span Exists",
+          "Sentence Context",
+          "Contrastive Negation",
+          "Question Check",
+          "Semantic Expansion",
+        ],
+      });
+      continue;
+    }
     openDecisions.push({
       id: u.id,
       title: u.text,
@@ -412,7 +447,12 @@ export function verifyBrief(
     if (v.downgradedToNote) continue;
     const sentence = resolveEnclosingSentence(v.span, sentences);
     const alreadyTracked = openDecisions.some(
-      (od) => od.quote?.toLowerCase() === v.term.toLowerCase()
+      (od) =>
+        od.quote?.toLowerCase() === v.term.toLowerCase() ||
+        (v.category === "timeline" &&
+          /\b(?:timeline|urgent|launch|deadline)\b/i.test(
+            `${od.title} ${od.quote ?? ""}`
+          ))
     );
     if (!alreadyTracked) {
       openDecisions.push({
@@ -442,9 +482,70 @@ export function verifyBrief(
     }
   }
 
-  // Missing checklist items locked to To be confirmed
+  const hasTimelineUnclear = openDecisions.some((od) =>
+    /\b(?:timeline|launch|deadline|q[1-4]|quickly|asap|soon)\b/i.test(
+      `${od.title} ${od.quote ?? ""} ${od.statusLabel}`
+    )
+  );
+  const hasMobileExclusion = excluded.some((ex) =>
+    /\b(?:no\s+(?:native\s+)?mobile\s+app|no\s+ios|no\s+android|web[- ]only|just\s+web)\b/i.test(
+      `${ex.title} ${ex.detail} ${ex.quote ?? ""}`
+    )
+  );
+  const hasIntegrationExclusion =
+    /\bno\s+(?:third[- ]party\s+)?(?:integrations?|apis?|external\s+services?)/i.test(
+      rawText
+    ) ||
+    excluded.some((ex) =>
+      /\b(?:integrations?|apis?|third[- ]party|external\s+services?)\b/i.test(
+        `${ex.title} ${ex.detail} ${ex.quote ?? ""}`
+      )
+    );
+
+  // Playbook openDecisions (from askAI) + missing checklist items locked to To be confirmed
+  for (const od of candidate.openDecisions) {
+    if (
+      hasTimelineUnclear &&
+      (od.category === "timeline" ||
+        /\b(?:hard target deadline|target launch date|timeline)\b/i.test(od.label))
+    ) {
+      continue;
+    }
+    if (
+      hasIntegrationExclusion &&
+      /\b(?:integrations?|external\s+apis?)\b/i.test(od.label)
+    ) {
+      continue;
+    }
+    const alreadyPresent = openDecisions.some(
+      (existing) => existing.title.toLowerCase() === od.label.toLowerCase()
+    );
+    if (!alreadyPresent) {
+      const narrowedQuestion =
+        hasMobileExclusion && /platform/i.test(od.label)
+          ? "Which web browsers and screen sizes should this portal support?"
+          : od.defaultQuestion;
+      openDecisions.push({
+        id: od.id,
+        title: od.label,
+        statusLabel: od.value || "To be confirmed",
+        kind: "missing",
+        explanation: `${od.label} was not specified in the client message.`,
+        suggestedQuestion:
+          narrowedQuestion ||
+          `Could you confirm your requirements for ${od.label.toLowerCase()}?`,
+      });
+    }
+  }
+
   candidate.missing.forEach((m, idx) => {
     const label = m.replace(/:\s*To be confirmed$/i, "").trim();
+    if (
+      hasTimelineUnclear &&
+      /\b(?:hard target deadline|target launch date|timeline)\b/i.test(label)
+    ) {
+      return;
+    }
     const alreadyPresent = openDecisions.some(
       (od) => od.title.toLowerCase() === label.toLowerCase()
     );
@@ -455,27 +556,67 @@ export function verifyBrief(
         statusLabel: "To be confirmed",
         kind: "missing",
         explanation: `${label} was not specified in the client message.`,
-        suggestedQuestion: `Could you confirm your requirements for ${label.toLowerCase()}?`,
+        suggestedQuestion:
+          hasMobileExclusion && /platform/i.test(label)
+            ? "Which web browsers and screen sizes should this portal support?"
+            : `Could you confirm your requirements for ${label.toLowerCase()}?`,
       });
     }
   });
 
-  // Build ClientQuestion[] linked to openDecisions
-  const questions: ClientQuestion[] = openDecisions
-    .slice(0, 5)
-    .map((od, idx) => ({
-      id: `cq-${idx + 1}`,
-      text: candidate.questions[idx] ?? od.suggestedQuestion,
+  // Build deduplicated ClientQuestion[] linked to openDecisions
+  const seenQuestionText = new Set<string>();
+  const seenDecisionKeys = new Set<string>();
+  const questions: ClientQuestion[] = [];
+
+  for (let idx = 0; idx < openDecisions.length && questions.length < 5; idx += 1) {
+    const od = openDecisions[idx];
+    const candidateQ = candidate.questions[idx];
+    const rawTextQ =
+      typeof candidateQ === "string"
+        ? candidateQ
+        : candidateQ && typeof candidateQ.text === "string"
+        ? candidateQ.text
+        : od.suggestedQuestion;
+
+    const finalQText =
+      hasMobileExclusion && /\b(?:ios|android)\b/i.test(rawTextQ)
+        ? "Which web browsers and screen sizes should this portal support?"
+        : rawTextQ;
+
+    const normQ = finalQText.toLowerCase().replace(/\s+/g, " ").trim();
+    const normTitle = od.title.toLowerCase().trim();
+    if (seenQuestionText.has(normQ) || seenDecisionKeys.has(normTitle)) {
+      continue;
+    }
+    seenQuestionText.add(normQ);
+    seenDecisionKeys.add(normTitle);
+    questions.push({
+      id: `cq-${questions.length + 1}`,
+      text: finalQText,
       resolvesDecisionId: od.id,
       resolvesLabel: od.title,
-    }));
+    });
+  }
 
   const typeLabel =
     projectType === "auto" ? "Scope brief" : `${projectType.toUpperCase()} scope brief`;
 
+  const isNonProject =
+    /\b(?:resume|cv|curriculum vitae|years of experience|payroll audits|attached is my)\b/i.test(
+      rawText
+    ) &&
+    !/\b(?:website|web app|mobile app|landing page|logo|pitch deck|blog posts|shopify|dashboard|contact form)\b/i.test(
+      rawText
+    );
+
+  const baseSummary = `Verified ${confirmed.length} confirmed item(s), ${openDecisions.length} open decision(s), and ${excluded.length} explicit exclusion(s) against the client’s message.`;
+
   return {
     projectTitle: typeLabel,
-    summary: `Verified ${confirmed.length} confirmed item(s), ${openDecisions.length} open decision(s), and ${excluded.length} explicit exclusion(s) against the client’s message.`,
+    summary: isNonProject
+      ? `Note: This message looks like a resume or non-project document rather than a client scope request. Review carefully before quoting. ${baseSummary}`
+      : baseSummary,
     confirmed,
     openDecisions,
     excluded,

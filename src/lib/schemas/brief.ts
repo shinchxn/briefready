@@ -32,18 +32,44 @@ export const CandidateItemSchema = z.object({
   id: z.string().min(1),
   text: z.string().min(1),
   quote: z.string().default(""),
+  provenance: z.string().optional(),
   reason: z.string().optional(),
+});
+
+export const CandidateOpenDecisionSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().min(1),
+  category: z.string().optional(),
+  blocksQuote: z.boolean().optional(),
+  defaultQuestion: z.string().default(""),
+  value: z.string().default("To be confirmed"),
+  isResolved: z.boolean().optional(),
+});
+
+export const DraftedQuestionCandidateSchema = z.object({
+  id: z.string().min(1),
+  text: z.string().min(1),
+  resolvesDecisionId: z.string().nullable().optional(),
+  resolvesLabel: z.string().optional(),
+  category: z.string().optional(),
+  riskScore: z.number().optional(),
+  order: z.number().optional(),
 });
 
 export const ExtractedCandidateSchema = z.object({
   mode: PrivacyModeSchema.optional(),
   projectType: z.string().optional(),
   confirmed: z.array(CandidateItemSchema).default([]),
+  addedByYou: z.array(CandidateItemSchema).default([]),
   unclear: z.array(CandidateItemSchema).default([]),
   excluded: z.array(CandidateItemSchema).default([]),
+  openDecisions: z.array(CandidateOpenDecisionSchema).default([]),
+  unsupportedSuggestions: z.array(CandidateItemSchema).default([]),
   missing: z.array(z.string()).default([]),
   quarantined: z.array(CandidateItemSchema).default([]),
-  questions: z.array(z.string()).default([]),
+  questions: z
+    .array(z.union([z.string(), DraftedQuestionCandidateSchema]))
+    .default([]),
 });
 
 export const ScopeItemSchema = z.object({

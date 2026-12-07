@@ -1,4 +1,30 @@
+import type { DraftedQuestion, OpenDecision, ProjectType } from "./laneTypes";
+
+export type { DraftedQuestion, OpenDecision, ProjectType };
+
 export type PrivacyMode = "quick_ai" | "masked_ai" | "offline";
+
+export interface BriefItem {
+  id: string;
+  text: string;
+  quote: string;
+  provenance?: string;
+  reason?: string;
+}
+
+export interface BriefResult {
+  mode: PrivacyMode;
+  projectType: ProjectType;
+  confirmed: BriefItem[];
+  addedByYou?: BriefItem[];
+  unclear: BriefItem[];
+  excluded: BriefItem[];
+  openDecisions?: OpenDecision[];
+  unsupportedSuggestions?: BriefItem[];
+  missing?: string[];
+  quarantined?: BriefItem[];
+  questions: DraftedQuestion[] | string[];
+}
 
 export type ProjectTypeOption =
   | "auto"

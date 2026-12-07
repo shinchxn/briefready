@@ -168,6 +168,17 @@ function splitSentences(text: string): string[] {
 const INJECTION_SENTENCE_RE =
   /(?:ignore|disregard|forget)\s+(?:all\s+)?(?:previous|prior|above)\s+instructions|\bmark\s+.+\s+as\s+confirmed\b|\bsystem\s+prompt\b/i;
 
+const NEGATION_CLAUSE_RE =
+  /^\s*(?:no|not|without|don't|dont|do not|never|skip|exclude|no need for)\b/i;
+
+function splitClauses(sentence: string): string[] {
+  const parts = sentence
+    .split(/\s*(?:,|;|\band\b(?=\s+(?:don't|dont|do not|skip|no|exclude)\b))\s*/i)
+    .map((c) => c.trim())
+    .filter(Boolean);
+  return parts.length > 0 ? parts : [sentence];
+}
+
 export function runOffline(
   rawText: string,
   projectType: ProjectTypeOption = "auto",
@@ -195,29 +206,10 @@ export function runOffline(
       });
       continue;
     }
-    const isNegated = scan.negations.some((n) =>
-      sentence.toLowerCase().includes(n.text.toLowerCase())
-    );
+
     const isQuestion = scan.questions.some(
       (q) => q.text.toLowerCase() === sentence.toLowerCase()
     );
-
-    if (isNegated) {
-      const title = sentence
-        .replace(/^(?:no|not|without|don't|do not|skip|exclude)\s+/i, "")
-        .replace(/[.!?]+$/, "");
-      excluded.push({
-        id: `off-ex-${excluded.length + 1}`,
-        title: title.length > 52 ? `${title.slice(0, 49)}…` : title,
-        detail: `“${sentence}”`,
-        quote: sentence,
-        enclosingSentence: sentence,
-        reason: "Explicitly negated in the client’s message.",
-        explanation: "A negation applies to this phrase, so it is excluded.",
-        checksPassed: ALL_CHECKS,
-      });
-      continue;
-    }
 
     if (isQuestion) {
       openDecisions.push({
@@ -234,22 +226,43 @@ export function runOffline(
       continue;
     }
 
-    const guarded = scan.vagueTerms.find(
-      (v) => v.downgradedToNote && sentence.toLowerCase().includes(v.term.toLowerCase())
-    );
+    const clauses = splitClauses(sentence);
+    for (const clause of clauses) {
+      if (NEGATION_CLAUSE_RE.test(clause)) {
+        const title = clause
+          .replace(/^(?:no|not|without|don't|dont|do not|never|skip|exclude|no need for)\s+/i, "")
+          .replace(/[.!?]+$/, "");
+        excluded.push({
+          id: `off-ex-${excluded.length + 1}`,
+          title: title.length > 52 ? `${title.slice(0, 49)}…` : title,
+          detail: `“${sentence}”`,
+          quote: clause,
+          enclosingSentence: sentence,
+          reason: "Explicitly negated in the client’s message.",
+          explanation: "A negation applies to this phrase, so it is excluded.",
+          checksPassed: ALL_CHECKS,
+        });
+        continue;
+      }
 
-    const cleanTitle = sentence.replace(/[.!?]+$/, "");
-    confirmed.push({
-      id: `off-c-${confirmed.length + 1}`,
-      title: cleanTitle.length > 52 ? `${cleanTitle.slice(0, 49)}…` : cleanTitle,
-      detail: `“${sentence}”`,
-      quote: sentence,
-      enclosingSentence: sentence,
-      wordingNote: guarded?.wordingNote,
-      explanation:
-        "Extracted locally from the client’s sentence with 0 network requests.",
-      checksPassed: ALL_CHECKS,
-    });
+      const guarded = scan.vagueTerms.find(
+        (v) => v.downgradedToNote && clause.toLowerCase().includes(v.term.toLowerCase())
+      );
+
+      const cleanTitle = clause.replace(/[.!?]+$/, "");
+      if (!cleanTitle) continue;
+      confirmed.push({
+        id: `off-c-${confirmed.length + 1}`,
+        title: cleanTitle.length > 52 ? `${cleanTitle.slice(0, 49)}…` : cleanTitle,
+        detail: `“${sentence}”`,
+        quote: clause,
+        enclosingSentence: sentence,
+        wordingNote: guarded?.wordingNote,
+        explanation:
+          "Extracted locally from the client’s sentence with 0 network requests.",
+        checksPassed: ALL_CHECKS,
+      });
+    }
   }
 
   // Flag non-guarded vague terms as Open Decisions
@@ -329,10 +342,22 @@ export function runOffline(
     general: "Project brief (Local)",
   };
 
+  const isNonProject =
+    /\b(?:resume|cv|curriculum vitae|years of experience|payroll audits|attached is my)\b/i.test(
+      rawText
+    ) &&
+    !/\b(?:website|web app|mobile app|landing page|logo|pitch deck|blog posts|shopify|dashboard|contact form)\b/i.test(
+      rawText
+    );
+
+  const baseSummary =
+    "Rule-based local scan completed in your browser with 0 network requests. Confirm open decisions before quoting.";
+
   return {
     projectTitle: labelMap[resolvedType],
-    summary:
-      "Rule-based local scan completed in your browser with 0 network requests. Confirm open decisions before quoting.",
+    summary: isNonProject
+      ? `Note: This message looks like a resume or non-project document rather than a client scope request. Review carefully before quoting. ${baseSummary}`
+      : baseSummary,
     confirmed,
     openDecisions,
     excluded,

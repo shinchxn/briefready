@@ -6,10 +6,12 @@ import type { MaskReplacement } from "./types";
 // ============================================================================
 
 const EMAIL_RE = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
-const PHONE_RE = /(?:\+?\d{1,3}[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b/g;
+const PHONE_RE = /(?:\+\d{1,3}[\s.-]?)?(?:\(?\d{2,5}\)?[\s.-]?){2,4}\d{3,5}\b/g;
 const URL_RE = /\bhttps?:\/\/[^\s/$.?#].[^\s]*\b/gi;
 const CODENAME_RE = /\bProject\s+[A-Z][A-Za-z0-9_-]*\b/g;
 const BUDGET_RE = /(?:\$|USD\s?|EUR\s?|€|£)\s?\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?k?/gi;
+const HONORIFIC_NAME_RE =
+  /\b(?:Dr|Mr|Mrs|Ms|Prof)\.?\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2}\b/g;
 const PROPER_NOUN_RE =
   /\b(?:Northside Community Org|Apex Advisory|Hearthstone Bakery|Hearth & Crumb Bakery|Maya Lin)\b/g;
 
@@ -32,10 +34,14 @@ export function maskClientText(
   const applyPattern = (
     regex: RegExp,
     prefix: string,
-    source: MaskReplacement["source"]
+    source: MaskReplacement["source"],
+    validator?: (match: string) => boolean
   ) => {
     let count = 0;
     working = working.replace(regex, (match) => {
+      if (validator && !validator(match)) {
+        return match;
+      }
       count += 1;
       const placeholder = `${prefix}_${count}`;
       const id = `${prefix}-${count}-${match}`;
@@ -60,7 +66,7 @@ export function maskClientText(
     const escaped = trimmed.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const regex = new RegExp(escaped, "gi");
     if (regex.test(working)) {
-      const placeholder = idx === 0 ? "Project_Alpha" : `Custom_${idx + 1}`;
+      const placeholder = `Custom_Term_${idx + 1}`;
       working = working.replace(regex, placeholder);
       replacements.push({
         id,
@@ -72,9 +78,15 @@ export function maskClientText(
   });
 
   applyPattern(EMAIL_RE, "Email", "Auto-detected");
-  applyPattern(PHONE_RE, "Phone", "Auto-detected");
+  applyPattern(
+    PHONE_RE,
+    "Phone",
+    "Auto-detected",
+    (m) => m.replace(/\D/g, "").length >= 8
+  );
   applyPattern(URL_RE, "URL", "Auto-detected");
   applyPattern(CODENAME_RE, "Project_Code", "Auto-detected");
+  applyPattern(HONORIFIC_NAME_RE, "Person", "Auto-detected");
   applyPattern(PROPER_NOUN_RE, "Client", "Auto-detected");
 
   if (options.maskBudgets) {

@@ -356,7 +356,7 @@ export default function Home() {
         onOpenExport={() => setExportOpen(true)}
         onReviewScope={handleReviewScope}
         canExport={stage === "workspace"}
-        showReviewScope={stage === "paste"}
+        showReviewScope={false}
         reviewDisabled={message.trim().length < 10}
       />
 

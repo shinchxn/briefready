@@ -335,7 +335,9 @@ export function BriefTab({
           <span>
             {showAllDecisions
               ? "Show fewer open decisions"
-              : `Show ${hiddenCount} more open decisions`}
+              : `Show ${hiddenCount} more open ${
+                  hiddenCount === 1 ? "decision" : "decisions"
+                }`}
           </span>
         </button>
       )}

@@ -34,14 +34,21 @@ export async function askAI(
   const confirmed: BriefItem[] = [];
   const unclear: BriefItem[] = [];
   const excluded: BriefItem[] = [];
+  const unsupportedSuggestions: BriefItem[] = [];
 
   const slotTags: Record<string, string[]> = {};
   const validSlots = new Set(slots.map((s) => s.id));
 
   for (const c of candidates.items) {
-    // Only accept claims with an exact quote from the client's message.
-    // Invalid or missing quotes are discarded rather than presented as facts.
+    // Route claims without an exact quote to unsupportedSuggestions so the verifier can quarantine them.
     if (!c.quote || !text.includes(c.quote)) {
+      unsupportedSuggestions.push({
+        id: `q${unsupportedSuggestions.length + 1}`,
+        text: c.text,
+        quote: c.quote ?? "",
+        provenance: "unsupported_suggestion",
+        reason: "Quote not found in client message (possible AI guess).",
+      });
       continue;
     }
 
@@ -83,6 +90,8 @@ export async function askAI(
   const openDecisions = evaluate({
     projectType: type,
     confirmed,
+    unclear,
+    excluded,
     slotTags,
   });
 
@@ -100,7 +109,7 @@ export async function askAI(
     unclear,
     excluded,
     openDecisions,
-    unsupportedSuggestions: [],
+    unsupportedSuggestions,
     questions,
   };
 }

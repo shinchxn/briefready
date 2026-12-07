@@ -88,7 +88,7 @@ function buildSignedCookieHeader(
   const payloadB64 = Buffer.from(`${windowStartMs}:${count}`, "utf8").toString("base64url");
   const sig = signPayload(payloadB64, getHmacSecret());
   const secureFlag = isProd ? "; Secure" : "";
-  return `${RATE_LIMIT_COOKIE_NAME}=${payloadB64}.${sig}; HttpOnly${secureFlag}; SameSite=Lax; Path=/api/v1; Max-Age=3600`;
+  return `${RATE_LIMIT_COOKIE_NAME}=${payloadB64}.${sig}; HttpOnly${secureFlag}; SameSite=Lax; Path=/api; Max-Age=3600`;
 }
 
 function hashClientIp(request: Request): string {

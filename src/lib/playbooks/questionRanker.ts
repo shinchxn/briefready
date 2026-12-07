@@ -116,9 +116,21 @@ export function rank({ unclear, openDecisions, maxQuestions }: RankInput): Draft
     });
   }
 
-  // Stable sort: ties keep insertion order.
-  return candidates
-    .sort((a, b) => b.score - a.score)
+  // Stable sort + deduplicate by normalized text and decisionId before capping.
+  const seenText = new Set<string>();
+  const seenDecisions = new Set<string>();
+  const deduped: Candidate[] = [];
+
+  for (const c of candidates.sort((a, b) => b.score - a.score)) {
+    const normText = c.text.toLowerCase().replace(/\s+/g, " ").trim();
+    if (seenText.has(normText)) continue;
+    if (c.decisionId && seenDecisions.has(c.decisionId)) continue;
+    seenText.add(normText);
+    if (c.decisionId) seenDecisions.add(c.decisionId);
+    deduped.push(c);
+  }
+
+  return deduped
     .slice(0, cap)
     .map((c, i) => ({
       id: `q${i + 1}`,
