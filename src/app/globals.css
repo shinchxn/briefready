@@ -1,49 +1,53 @@
 @import "tailwindcss";
 
 :root {
-  --br-canvas: #f7f6f2;
-  --br-surface: #ffffff;
-  --br-subtle: #f0eee7;
-  --br-text-primary: #252923;
-  --br-text-secondary: #686b63;
-  --br-border-input: #686b63;
-  --br-divider: #e7e5de;
+  --bg-canvas: #f7f6f2;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f0eee7;
+  --text-primary: #252923;
+  --text-secondary: #686b63;
+  --text-on-brand: #ffffff;
+  --border-default: #e7e5de;
+  --border-strong: #cfcdc3;
 
-  --br-teal: #34796e;
-  --br-teal-hover: #28675e;
-  --br-teal-soft: #e5f0ec;
+  --brand-primary: #34796e;
+  --brand-hover: #28675e;
+  --brand-soft: #e5f0ec;
 
-  --br-source-highlight: #f3e3a8;
+  --highlight-source: #f3e3a8;
 
-  --br-confirmed-bg: #dcece5;
-  --br-confirmed-fg: #1f5a4b;
+  --status-confirmed-bg: #dcece5;
+  --status-confirmed-fg: #1f5a4b;
 
-  --br-unclear-bg: #f7ebd1;
-  --br-unclear-fg: #7a5416;
+  --status-unclear-bg: #f7ebd1;
+  --status-unclear-fg: #7a5416;
 
-  --br-excluded-bg: #f4e1df;
-  --br-excluded-fg: #8a3a33;
+  --status-excluded-bg: #f4e1df;
+  --status-excluded-fg: #8a3a33;
+
+  --status-missing-bg: #e9eae7;
+  --status-missing-fg: #4f524b;
 }
 
 @theme inline {
-  --color-canvas: var(--br-canvas);
-  --color-surface: var(--br-surface);
-  --color-subtle: var(--br-subtle);
-  --color-ink: var(--br-text-primary);
-  --color-ink-muted: var(--br-text-secondary);
-  --color-divider: var(--br-divider);
-  --color-teal: var(--br-teal);
-  --color-teal-hover: var(--br-teal-hover);
-  --color-teal-soft: var(--br-teal-soft);
-  --color-source-highlight: var(--br-source-highlight);
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-subtle: var(--bg-subtle);
+  --color-ink: var(--text-primary);
+  --color-ink-muted: var(--text-secondary);
+  --color-divider: var(--border-default);
+  --color-teal: var(--brand-primary);
+  --color-teal-hover: var(--brand-hover);
+  --color-teal-soft: var(--brand-soft);
+  --color-source-highlight: var(--highlight-source);
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
 body {
-  background-color: var(--br-canvas);
-  color: var(--br-text-primary);
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
