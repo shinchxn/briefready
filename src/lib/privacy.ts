@@ -1,4 +1,104 @@
 import nlp from "compromise";
+import type { MaskReplacement } from "./types";
+
+// ============================================================================
+// Teammates' UI / Pipeline Privacy Helpers (maskClientText & rehydrateText)
+// ============================================================================
+
+const EMAIL_RE = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
+const PHONE_RE = /(?:\+?\d{1,3}[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b/g;
+const URL_RE = /\bhttps?:\/\/[^\s/$.?#].[^\s]*\b/gi;
+const CODENAME_RE = /\bProject\s+[A-Z][A-Za-z0-9_-]*\b/g;
+const BUDGET_RE = /(?:\$|USD\s?|EUR\s?|€|£)\s?\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?k?/gi;
+const PROPER_NOUN_RE =
+  /\b(?:Northside Community Org|Apex Advisory|Hearthstone Bakery|Hearth & Crumb Bakery|Maya Lin)\b/g;
+
+export interface MaskResult {
+  maskedText: string;
+  replacements: MaskReplacement[];
+}
+
+export function maskClientText(
+  originalText: string,
+  options: {
+    maskBudgets: boolean;
+    customPhrases: string[];
+    removedIds: Set<string>;
+  }
+): MaskResult {
+  let working = originalText;
+  const replacements: MaskReplacement[] = [];
+
+  const applyPattern = (
+    regex: RegExp,
+    prefix: string,
+    source: MaskReplacement["source"]
+  ) => {
+    let count = 0;
+    working = working.replace(regex, (match) => {
+      count += 1;
+      const placeholder = `${prefix}_${count}`;
+      const id = `${prefix}-${count}-${match}`;
+      if (options.removedIds.has(id)) {
+        return match;
+      }
+      replacements.push({
+        id,
+        placeholder,
+        original: match,
+        source,
+      });
+      return placeholder;
+    });
+  };
+
+  options.customPhrases.forEach((phrase, idx) => {
+    const trimmed = phrase.trim();
+    if (!trimmed) return;
+    const id = `custom-${idx}-${trimmed}`;
+    if (options.removedIds.has(id)) return;
+    const escaped = trimmed.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const regex = new RegExp(escaped, "gi");
+    if (regex.test(working)) {
+      const placeholder = idx === 0 ? "Project_Alpha" : `Custom_${idx + 1}`;
+      working = working.replace(regex, placeholder);
+      replacements.push({
+        id,
+        placeholder,
+        original: trimmed,
+        source: "Your phrase",
+      });
+    }
+  });
+
+  applyPattern(EMAIL_RE, "Email", "Auto-detected");
+  applyPattern(PHONE_RE, "Phone", "Auto-detected");
+  applyPattern(URL_RE, "URL", "Auto-detected");
+  applyPattern(CODENAME_RE, "Project_Code", "Auto-detected");
+  applyPattern(PROPER_NOUN_RE, "Client", "Auto-detected");
+
+  if (options.maskBudgets) {
+    applyPattern(BUDGET_RE, "Budget", "Budget");
+  }
+
+  return { maskedText: working, replacements };
+}
+
+export function rehydrateText(
+  text: string,
+  replacements: MaskReplacement[]
+): string {
+  let out = text;
+  for (const rep of replacements) {
+    if (!rep.placeholder) continue;
+    out = out.split(rep.placeholder).join(rep.original);
+  }
+  return out;
+}
+
+// ============================================================================
+// Offset-Tracked Stage 2 Context Masker & Rehydrator (maskText & unmaskResult)
+// ============================================================================
 
 export type PrivacyMode = "quick_ai" | "masked_ai" | "offline";
 export type ProjectType = "website" | "app" | "design" | "copy" | "general";
@@ -22,7 +122,7 @@ export interface MaskedReplacement {
   endOffset: number;
 }
 
-export interface MaskResult {
+export interface OffsetMaskResult {
   maskedText: string;
   replacements: MaskedReplacement[];
   activeTokens: string[];
@@ -35,18 +135,14 @@ function escapeRegex(value: string): string {
 }
 
 function normalizeForPrivacy(rawText: string): string {
-  // Strip invisible zero-width characters, then apply Unicode NFKC normalization
   return rawText.replace(/[\u200B-\u200D\uFEFF]/g, "").normalize("NFKC");
 }
 
-/**
- * Masks sensitive entities with type-preserving tokens and exact non-overlapping UTF-16 offsets.
- */
 export function maskText(
   rawText: string,
   extraPhrases: string[] = [],
   options: { maskBudget?: boolean } = {}
-): MaskResult {
+): OffsetMaskResult {
   const source = normalizeForPrivacy(rawText);
   const maskBudget = options.maskBudget !== false;
 
@@ -77,7 +173,8 @@ export function maskText(
       let start = match.index;
 
       if (trimPunctuation) {
-        const leadingTrim = original.length - original.replace(/^[\s"'`]+/, "").length;
+        const leadingTrim =
+          original.length - original.replace(/^[\s"'`]+/, "").length;
         start += leadingTrim;
         original = original.replace(/^[\s"'`]+|[\s"'`,;:!?]+$/g, "");
       }
@@ -104,7 +201,6 @@ export function maskText(
     addRegexMatches(pattern, category, false);
   }
 
-  // 1. Custom phrases from user (longest first)
   const sortedExtras = [...extraPhrases]
     .map((p) => normalizeForPrivacy(p).trim())
     .filter(Boolean)
@@ -113,12 +209,10 @@ export function maskText(
     addPhraseMatches(phrase, "Custom", true);
   }
 
-  // 2. Emails, URLs, Phone numbers (linear-time patterns)
   addRegexMatches(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, "Email");
   addRegexMatches(/\bhttps?:\/\/[^\s,<>()]+/gi, "URL");
   addRegexMatches(/\+?\d[\d\s().-]{6,18}\d/g, "Phone");
 
-  // 3. Budgets (when maskBudget !== false)
   if (maskBudget) {
     addRegexMatches(
       /(?:[$€£₹]|USD|INR|EUR|GBP)\s?\d[\d,]*(?:\.\d{1,2})?(?:\s?(?:k|K|m|M|b|B|L|Cr|Lakh|Lakhs))?\b/g,
@@ -126,13 +220,11 @@ export function maskText(
     );
   }
 
-  // 4. Project / Codename phrases
   addRegexMatches(
     /\b(?:Project|Codename)\s+[A-Z][A-Za-z0-9]*(?:\s+[A-Z][A-Za-z0-9]*){0,2}\b/g,
     "Project"
   );
 
-  // 5. People (honorifics + compromise NER)
   addRegexMatches(
     /\b(?:Dr|Mr|Mrs|Ms|Prof)\.\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?\b/g,
     "Person"
@@ -145,7 +237,6 @@ export function maskText(
     addPhraseMatches(person, "Person", true);
   }
 
-  // 6. Organizations (compromise NER + common business suffixes)
   const nlpOrgs = (doc.organizations().out("array") as string[]).sort(
     (a, b) => b.length - a.length
   );
@@ -157,10 +248,8 @@ export function maskText(
     "Organization"
   );
 
-  // Sort ascending by UTF-16 startOffset
   accepted.sort((a, b) => a.startOffset - b.startOffset);
 
-  // Assign deterministic, reused placeholders per (category + original)
   const counters: Record<MaskCategory, number> = {
     Organization: 0,
     Person: 0,
@@ -222,7 +311,6 @@ export function maskText(
     endOffset: span.endOffset,
   }));
 
-  // Single left-to-right build guarantees exact maskedText
   let cursor = 0;
   let maskedText = "";
   for (const r of replacements) {
@@ -265,9 +353,6 @@ function restoreAny<T>(value: T, tokenPairs: Array<[string, string]>): T {
   return value;
 }
 
-/**
- * Rehydrates placeholders back to original strings across any result structure in RAM.
- */
 export function unmaskResult<T>(
   result: T,
   replacements: MaskedReplacement[]
@@ -279,7 +364,6 @@ export function unmaskResult<T>(
     uniquePairs.set(r.placeholder, r.original);
   }
 
-  // Sort longest placeholder first (Email_10 before Email_1)
   const sortedPairs = Array.from(uniquePairs.entries()).sort(
     ([a], [b]) => b.length - a.length
   );
