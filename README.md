@@ -1,153 +1,123 @@
 # BriefReady
 
-**Turn one pasted client message into an editable, provenance-verified project brief that separates what the client actually said from what you would have to guess.**
+**Team Kernel Prime** · CodeAstra India 2026 — Round 2: The Build  
+**Live Demo:** `https://<your-vercel-url>.vercel.app`
 
-BriefReady is a standalone, zero-login web application built for freelancers and small delivery teams (1–10 people). Paste a single messy email, WhatsApp, or Slack project request and receive an inline-editable draft brief, a confirmed-only deliverables checklist with missing decisions locked to `To be confirmed`, an explicit exclusions list, a Quarantine Tray for unverified AI suggestions, and a prioritized Top-5 list of polite, copy-ready client clarification questions—with zero server-side databases, zero user accounts, and zero third-party SaaS integrations.
-
----
-
-## Why BriefReady Exists
-
-Informal project requests (for example, *"Build a modern website quickly. Can you also add a dashboard? We'll use our existing logo, no blog needed."*) hide subjective adjectives, tentative questions, and omitted commercial decisions (page counts, content ownership, hard deadlines, revision limits, hosting, and definition of done).
-
-* **Long intake forms** push friction onto prospective clients and suffer high abandonment.
-* **General AI chatbots and SOW generators** optimize for fluent completion—silently inventing unrequested scope and presenting assumptions alongside confirmed client statements.
-* **Enterprise requirements analyzers** require formal "shall" specifications and enterprise contracts.
-
-BriefReady treats the pasted client request as **evidence to audit**, not a creative-writing prompt. It uses a 4-layer **Neuro-Symbolic "Extract–Verify–Lock"** architecture that pairs schema-constrained open-source LLM extraction with a deterministic **6-Check Provenance Verifier** and a **3-Stage Privacy Mode**.
+Standalone, zero-login, zero-integration web app turning one pasted client request into an editable, provenance-verified project brief (**Confirmed** / **Unclear** / **Missing** locked to `To be confirmed`, **Explicit Exclusions**, **Quarantine Tray**, and prioritized **Client Questions**).
 
 ---
 
-## Core Capabilities
+## 1. What Is Built & Working (Round 2 MVP)
 
-| Capability | Summary | Status |
-| :--- | :--- | :--- |
-| **Zero-Login Split-Pane Workspace** | Immutable original request on the left; inline-editable Brief, Checklist, Exclusions, Quarantine Tray, and Client Questions on the right. | `[Planned -> Core MVP]` |
-| **Tri-State Epistemic Separation** | Strictly classifies items as **Confirmed**, **Unclear**, **Missing** (locked to `To be confirmed`), or **Explicit Exclusions**. | `[Planned -> Core MVP]` |
-| **6-Check Provenance Verifier** | Five deterministic TypeScript checks (DP Span Alignment, Sentence Context, Contrastive Negation, Question Check, Placeholder-Aware Semantic Expansion) plus Human Approval. | `[Planned -> Imp. 1]` |
-| **4-Vertical Playbooks & Top-5 Ranker** | Domain completeness matrices for **Website**, **Web/Mobile App**, **Design/Branding**, and **Content/Copywriting** (plus General fallback), with risk-weighted Top-5 questions (configurable 3–7). | `[Planned -> Imp. 2]` |
-| **3-Stage Privacy Mode** | **Stage 1:** Quick Verified AI; **Stage 2 (Default):** Type-Preserving Context-Masking AI (`Organization_A`, `Stakeholder_1`, `Project_Alpha`) with in-memory UTF-16 offset rehydration; **Stage 3:** 100% Local Offline Mode (`0` network requests, `<50 ms`). | `[Planned -> Imp. 3]` |
-| **Sanitized Copy & Export Suite** | One-click copy as Plain Text, Email, or `isomorphic-dompurify`-sanitized Markdown (PDF export is a post-core stretch item). | `[Planned -> Core MVP]` |
+BriefReady treats a messy client email, Slack, or WhatsApp message as **evidence to audit** rather than a creative-writing prompt, running across **3 Privacy Modes**:
+
+1. **Quick AI (`quick_ai`):** Sends the pasted text over HTTPS to NVIDIA NIM open-source inference, then verifies every claim against the original message.
+2. **Privacy Mask (`masked_ai`, Default):** Locally masks emails, US & international phone numbers (`+91 ...`), honorific person names (`Dr. ...`), budgets, and user-added phrases (`Custom_Term_1`) in the browser (`02 Privacy review` Pre-Transmission Gate) before sending anonymized text to NIM, then restores masked values in RAM (`useRef` / memory-only, never persisted).
+3. **100% Local Offline Mode (`offline`):** Executes **0 network requests** in the browser using deterministic NLP (`compromise`, `chrono-node`), clause-level negation splitting, and vertical checklists, displaying a persistent `"Rule-Based Local Scan · Reduced Accuracy · 0 Network Requests"` notice.
+
+### 4-Layer "Extract–Verify–Lock" Architecture
+
+- **Layer 1 — `<50 ms` Browser Pre-Scanner (`src/lib/scanner/vagueTerms.ts`):** Synchronous 3-category INCOSE/QuARS lexicon (`scope`, `timeline`, `acceptance`), non-native English hedge exclusions (`kind of`, `maybe`, `sort of`, `perhaps`), concrete-qualifier **Context Guard** (`wordingNote` for phrases like `"simple 1-page contact form"`), `chrono-node` date parsing, and negation/question detection.
+- **Layer 2 — Stateless API & NIM Failover (`src/app/api/review/route.ts`, `src/app/api/v1/brief-reviews/route.ts`, `src/lib/llm/nvidiaNimAdapter.ts`):** Zod input/output validation (`10..10,000` chars), randomized XML prompt-injection delimiters (`<client_request_...>`), `<think>` and Markdown fence stripping, 1× Zod repair retry, HMAC-signed cookie + salted IP rate limiting (`40 req/hr` session cap), daily quota circuit breaker, `Cache-Control: no-store, max-age=0`, and automatic `> 8s` / `429` / `503` degradation to Local Offline Mode.
+- **Layer 3 — Deterministic 6-Check Provenance Verifier (`src/lib/verifier/verifyBrief.ts`):**
+  1. **Span Exists:** 3-tier aligner (exact substring → normalized whitespace/quotes → bounded token fuzzy match).
+  2. **Sentence Context:** Resolves enclosing sentence `S` and flags `<= 2`-word quotes.
+  3. **Clause-Scoped Negation:** Inspects a 4-token pre-span window scoped to the current comma/semicolon clause (`no`, `not`, `without`, `don't`, `skip`, `exclude`) and routes negated items strictly to **Exclusions**.
+  4. **Question Check:** Demotes `?` and interrogative sentences (`can you`, `could we`, etc.) to **Unclear**.
+  5. **Semantic Expansion:** Uses `compromise` + multi-sentence grounding to quarantine unrequested AI inventions (`Not in scope`) with `ungroundedTerms`.
+  6. **Human Approval:** Interactive review, inline editing, and manual `"Added by you"` scope separation.
+- **Layer 4 — 9-Screen Split-Pane Workspace (`src/app/page.tsx`, `src/components/`):** `01 Paste` → `02 Privacy review` → `03 Processing` / `03b Processing fallback` → `04 Brief`, `05 Decisions` (Exclusions), `06 Client questions` (coverage bar, `3–7` cap stepper, `Resolves:` tags, keyboard reorder), `07 Review` (Not in scope), and `08 Export` (`Markdown`, `Plain text`, `Client email` × `Full brief` / `Deliverables only`, sanitized via `isomorphic-dompurify`).
 
 ---
 
-## Three-Stage Privacy Mode at a Glance
+## 2. Changes From Round 1 Plan (Honest Engineering Log)
 
-| Mode | What Leaves the Browser? | Engine | Best For |
+- **Cloud AI Provider:** Switched from OpenAI API to **NVIDIA NIM** (`https://integrate.api.nvidia.com/v1`) with capability gating (`src/lib/llm/modelCapabilities.ts`) and failover across `nvidia/nemotron-3.5-bolt-e4b` (primary) and `nvidia/nemotron-3.5-lightning-30b-a3b` / `meta/llama-3.3-70b-instruct` (fallbacks, updated after live probing showed `410 Gone` on older endpoints).
+- **Client Privacy & Judge-Safe Rate-Limit Tuning:** Broadened `src/lib/privacy.ts` to mask international phone formats (`+91 98400 12345`) and honorific names (`Dr. Meera Nair`) while keeping generic nouns (`"bakery"`, `"website"`) unmasked; aligned rate-limit cookie `Path=/api` across `/api/review` and `/api/v1/brief-reviews`; raised `RATE_LIMIT_SESSION_PER_HOUR` to `40` so judges can test many unseen messages without hitting `429`.
+- **Actual Stack vs. Round 1 Plan:** Core runtime uses `next@16.5.0`, `react@19.3.1`, `zod@4.6.7`, `compromise@14.21.0`, `chrono-node@2.10.3`, `isomorphic-dompurify@4.10.0`, `lucide-react@1.88.0`, and `vitest@5.1.2`. Playwright / `@axe-core/playwright` E2E CI and PDF export are deferred to Round 3.
+
+---
+
+## 3. APIs, AI Models, Libraries & AI-Tool Disclosures
+
+### Installed Dependencies (`package.json`)
+
+| Package | Version | License | Role |
 | :--- | :--- | :--- | :--- |
-| **Stage 1: Quick Verified AI** | Full pasted text (or optional contact scrub) over TLS | Free Open-Source Model on NVIDIA NIM + 6-Check Verifier | Non-sensitive inquiries, sample requests, quick demos |
-| **Stage 2: Context-Masking AI (Recommended Default)** | Type-preserving anonymized text only (`Organization_A`, `Stakeholder_1`, `Project_Alpha`) after user review in the Pre-Transmission Gate | Browser Context Masker -> NVIDIA NIM -> 6-Check Verifier -> Ephemeral RAM Rehydration | Real business inquiries needing full AI recall without disclosing identities or proprietary context |
-| **Stage 3: 100% Local Offline Mode** | **Nothing (`0` network requests)** | Pure in-browser `compromise` + `chrono-node` + clause/regex extractor + shared playbooks (`<50 ms`) | Strict NDA inquiries, offline environments, or automatic API/rate-limit fallback |
+| `next` | `^16.5.0` | MIT | App Router UI + stateless API routes |
+| `react` / `react-dom` | `^19.3.1` | MIT | Declarative UI (plain text nodes, zero `dangerouslySetInnerHTML`) |
+| `zod` | `^4.6.7` | MIT | Request, candidate, and workspace schema validation |
+| `compromise` | `^14.21.0` | MIT | Browser NLP for Check 5 semantic expansion & offline scan |
+| `chrono-node` | `^2.10.3` | MIT | Natural-language date/deadline detection |
+| `isomorphic-dompurify` | `^4.10.0` | MPL-2.0 / Apache-2.0 | Export sanitization (Markdown / Plain Text / Email) |
+| `lucide-react` | `^1.88.0` | ISC | Non-color status icons for WCAG 2.2 AA |
+| `tailwindcss` / `@tailwindcss/postcss` | `^4.3.5` | MIT | Responsive styling (`320px` mobile reflow) |
+| `typescript` | `^7.0.2` | Apache-2.0 | Static type safety (`tsc --noEmit`) |
+| `vitest` | `^5.1.2` | MIT | Unit test runner (`tests/unit/llmAdapter.test.ts`) |
+| `tsx` | `^4.23.15` | MIT | Security test runner (`tests/security/*.test.ts`) |
 
-> **Honest Privacy & Licensing Notice:** BriefReady stores zero user accounts, maintains zero server-side databases, and logs zero raw request text. Stages 1 and 2 transmit outbound text to free developer-tier endpoints on NVIDIA NIM (`build.nvidia.com`), which are licensed for prototyping, research, development, and testing and do not publish a zero-day prompt-retention SLA in reviewed public privacy documentation. Never claim "zero retention" for cloud requests; use **Stage 3 (100% Local Offline Mode)** for NDA-restricted content.
+### External AI Endpoint & Models
+- **Endpoint:** `https://integrate.api.nvidia.com/v1/chat/completions` (NVIDIA NIM, free developer tier)
+- **Models:** `nvidia/nemotron-3.5-bolt-e4b` (primary), `nvidia/nemotron-3.5-lightning-30b-a3b` (configured `.env.example` fallback), `meta/llama-3.3-70b-instruct` (adapter default fallback)
+
+### AI Assistance Disclosure
+AI coding and research assistants (**Google Antigravity**, **Gemini**, and **ChatGPT**) were used to accelerate UI scaffolding, test authoring, debugging, and documentation structuring. All architectural boundaries, verification invariants, security audits, and live test approvals were directed and verified by Team Kernel Prime.
 
 ---
 
-## Technology Stack
+## 4. Verification & Testing Evidence (Honest Status)
 
-| Layer | Technology | Rationale |
+| Check | Result | Scope & Notes |
 | :--- | :--- | :--- |
-| **Framework & Language** | Next.js (App Router) + React + TypeScript | Stateless modular monolith; shares Zod v4 schemas and deterministic verifier modules identically across client and server |
-| **Styling & Accessibility** | Tailwind CSS + Radix UI / shadcn | WCAG 2.2 AA accessible primitives, keyboard navigation, and 320 CSS px reflow |
-| **Schema & JSON Schema** | Zod v4 (`z.toJSONSchema()`) | Strict runtime validation and native Draft 2020-12 JSON Schema generation (replaces deprecated `zod-to-json-schema`) |
-| **Browser NLP & Parsing** | `compromise` (v14.17.0) + `chrono-node` | MIT-licensed browser tokenization, POS/NER, date parsing, and offline clause extraction (`<50 ms`) |
-| **Cloud LLM Backend** | Free Open-Source Models via NVIDIA NIM (`https://integrate.api.nvidia.com/v1`) behind `LlmExtractorPort` | Zero-cost open-source inference via OpenAI-compatible `response_format: { type: "json_schema" }` with capability gating and model failover |
-| **XSS Sanitization** | `isomorphic-dompurify` (v4.9.0) | Unified HTML/Markdown sanitization across client previews and export pipelines |
-| **Testing & QA** | Vitest, Playwright, `@axe-core/playwright` | Deterministic unit testing, E2E + offline zero-network verification, and automated WCAG 2.2 AA checks |
-| **Deployment** | Vercel (Stateless Serverless) | Zero-ops HTTPS deployment with strict CSP headers and stateless HMAC-signed cookie rate limiting |
+| `npm run typecheck` (`tsc --noEmit`) | **0 errors** | Full TypeScript strict check across `src/` and `tests/` |
+| `npm test` (`vitest run`) | **10 / 10 passed** | `tests/unit/llmAdapter.test.ts` (XML delimiters, `<think>`/fence stripping, Zod repair retry, 404/timeout failover) |
+| `npm run test:security` (`tsx --test tests/security/*.test.ts`) | **27 / 27 passed** | 20 OWASP LLM01 injection cases, 3 rate-limit/quota tests, 4 XSS/CSP/ReDoS tests (`10k`-char input `< 50 ms`) |
+| `npm run build` (`next build`) | **Exit 0** | Production bundle for `/`, `/api/review`, `/api/v1/brief-reviews`, `/api/v1/health` |
+| **10-Case Unseen Stress Suite** (`localhost:3000/api/review` + `verifyBrief` + `runOffline`) | **10 / 10 passed** | Tested ultra-short, resume/non-project, WhatsApp slang, exclusion-vs-playbook, already-complete, PII+Context Guard, semantic expansion, prompt injection, multi-negation, and 0-network Offline parity (`HTTP 200` on all 9 AI cases) |
+
+> **Honest User-Testing Note:** Structured external freelancer interviews and the paired A/B benchmark against raw ChatGPT are **planned for Round 3**; no external user-study metrics are claimed in Round 2.
 
 ---
 
-## Quick Start
+## 5. Team Contributions — Team Kernel Prime
 
-### Prerequisites
-* Node.js `>= 20.11` LTS and `npm >= 10`
-* A free NVIDIA Developer Program API key (`nvapi-...`) from `https://build.nvidia.com` (required for Stages 1 & 2; **not required** for Stage 3 Local Offline Mode)
+| Member | Role | Key Repo Commits & Design Contributions |
+| :--- | :--- | :--- |
+| **Tamizharasan R** (`shinchxn` / `Tamizharasan`) | Architecture & Verification Lead | Initialized repo, shared contracts & `docs/` (`3c9e02e`); implemented the 9-screen Figma UI redesign (`9932193`, `2df0a8d`); built Zod schemas, Layer 1 3-category pre-scanner (`vagueTerms.ts`), Layer 3 6-Check Provenance Verifier (`verifyBrief.ts`), 100% Local Offline engine (`runOffline.ts`), and `runBriefReady.ts` (`2f4c6a2`, `326f8ed`); resolved unseen-input edge cases and rate-limit/negation patches (`c5fafad`). |
+| **Shanthan Sai M** (`SHANTHAN`) | AI & Product Lead | Built `askAI` NVIDIA NIM extractor and project-type checklists (`e33a2eb`, `1b8da73`); implemented structured NIM adapter (`NvidiaNimAdapter`), capability gating, 4-vertical domain playbooks (`domains.json`, `playbookEngine.ts`), risk-weighted Top-5 question ranker (`questionRanker.ts`), and `llmAdapter.test.ts` (`671348a`, `79a4092`, `63f2663`). |
+| **Joel S** (`JOEL S`) | Frontend & Accessibility Lead | Designed the 9-screen visual system, split-pane layout, and Figma Dev Mode components (`Mt3Q1IcvIpOI0ejxWB289w`); authored the initial Paste & Brief workspace components (`75b521e`, `12e3209`) and WCAG 2.2 AA accessibility structure (`320px` reflow, non-color status badges). |
+| **Azim Fathima A** (`Azim Fathima A` / `azimfathima999`) | Security, QA & Deployment Lead | Built client-side reversible PII masking (`privacy.ts`), `/api/review` & `/api/v1/health` (`3d84d52`, `5996329`, `6e53718`); updated NIM fallback after live probe (`3066264`); added strict CSP headers, injection detector (`749ac3a`), HMAC rate limiter, quota breaker, `/api/v1/brief-reviews` (`e38d022`), 27 security tests (`2ae50db`, `5c6c833`, `539901e`), `aiExtractor.ts` merge cleanup (`7b8825d`), and Vercel deployment. |
 
-### Local Setup
+---
+
+## 6. Three Major Improvements Planned for Round 3
+
+1. **Improvement 1 — Empirical Freelancer Validation & Paired A/B Benchmark:** Run Golden Corpus regression (`tests/corpus/golden-corpus.json`), a paired A/B evaluation (`n ≥ 18`) against raw ChatGPT, and automated Playwright E2E + `@axe-core/playwright` WCAG 2.2 AA CI checks.
+2. **Improvement 2 — Deeper Domain Playbooks & Multi-Turn Reply Re-Import:** Expand 4-vertical + general slot reasoning and allow pasting a client's reply email to automatically resolve `To be confirmed` decisions.
+3. **Improvement 3 — Opt-In Local Lightweight SLM (`Qwen3.5-0.8B`):** Fine-tune `Qwen3.5-0.8B` (via Adaption Labs on verifier-filtered BriefReady pairs, quantized to 4-bit WebGPU/GGUF) inside Local Offline Mode—upgrading zero-egress offline scoping from rule-based heuristics to true on-device semantic extraction—plus printable PDF export.
+
+---
+
+## 7. Local Development & Environment Setup
+
+> **Local Offline Mode works immediately with zero API key.** Set `NVIDIA_NIM_API_KEY` only if you want live cloud extraction in Quick AI / Privacy Mask modes.
+
 ```bash
-# 1. Clone the repository
-git clone <REPOSITORY_URL>
-cd briefready
+# 1. Install dependencies
+npm install
 
-# 2. Install exact locked dependencies
-npm ci
-
-# 3. Configure environment variables
+# 2. Configure environment variables
 cp .env.example .env.local
-```
+# Edit .env.local and add your NVIDIA_NIM_API_KEY (from https://build.nvidia.com)
 
-Populate `.env.local` (never commit secrets):
-```bash
-# NVIDIA NIM OpenAI-compatible endpoint
-NVIDIA_NIM_BASE_URL=https://integrate.api.nvidia.com/v1
-NVIDIA_NIM_API_KEY=nvapi-your-key-here
-
-# Pinned primary and fallback model IDs (verified via live probe before pinning)
-NVIDIA_NIM_PRIMARY_MODEL=nvidia/nemotron-3.5-bolt-e4b
-NVIDIA_NIM_FALLBACK_MODEL=meta/llama-3.3-70b-instruct
-
-# Stateless signed rate-limit cookie secret (32+ random bytes hex)
-RATE_LIMIT_HMAC_SECRET=replace-with-64-char-hex-secret
-
-# Rate limits & circuit breaker
-RATE_LIMIT_SESSION_PER_HOUR=10
-RATE_LIMIT_IP_PER_HOUR=30
-DAILY_CLOUD_CALL_CAP=500
-```
-
-```bash
-# 4. Run the local development server
+# 3. Start local dev server (http://localhost:3000)
 npm run dev
+
+# 4. Run verification checks
+npm run typecheck
+npm test
+npm run test:security
+npm run build
 ```
 
-Open `http://localhost:3000`.
-
----
-
-## Available Commands
-
-| Command | Description |
-| :--- | :--- |
-| `npm run dev` | Start Next.js local development server |
-| `npm run build` | Production build and TypeScript type check |
-| `npm run lint` | Run ESLint and formatting checks |
-| `npm test` | Run Vitest unit and adversarial security test suites |
-| `npm run test:coverage` | Run Vitest with coverage thresholds (`>= 85%` on `verifier/` and `scanner/`) |
-| `npm run test:e2e` | Run Playwright end-to-end, offline zero-egress, and `axe-core` accessibility tests |
-| `npm run eval:golden` | Run the 3-mode Golden Evaluation Corpus benchmark (`quick_ai`, `masked_ai`, `local_offline`) |
-| `npm run probe:nim` | Verify live non-404 chat-completion access and JSON schema support on configured NIM models |
-
----
-
-## Documentation Map
-
-Core engineering documentation lives in [`docs/`](./docs/README.md) and describes BriefReady as a complete, living software product:
-
-* **[Documentation Index & Governance](./docs/README.md)** — Reading paths by role and living-doc update rules
-* **[Product Specification](./docs/product-spec.md)** — Invariants, tri-state rules, 3-Stage Privacy Mode, playbooks, and UX contracts
-* **[System Architecture](./docs/architecture.md)** — 4-layer Neuro-Symbolic design, Hexagonal ports, rehydration math, and verifier algorithms
-* **[REST API Specification](./docs/api-specification.md)** — Endpoint contracts, rate limiting, error envelopes, and OpenAPI 3.1.0 YAML
-* **[Security & Privacy Architecture](./docs/security-and-privacy.md)** — Threat model (STRIDE + OWASP LLM 2025), Privacy Gate, CSP, and disclosures
-* **[Performance & Benchmarking](./docs/performance-and-benchmarks.md)** — Core Web Vitals (LCP/INP/CLS), latency budgets, and 3-mode parity methodology
-* **[Testing & Quality Assurance](./docs/testing-and-quality.md)** — Unit, Golden Corpus, adversarial red-team, E2E, and empirical validation protocols
-* **[Dependencies, Models & Licenses](./docs/dependencies.md)** — Pinned npm packages, NIM model capability manifest, and AI-assistance log
-* **[Implementation Plan & Task Breakdown](./docs/implementation-plan.md)** — Ordered vertical-slice tasks, checkpoints, and Definition of Done
-* **[Architecture Decision Records](./docs/decisions/)** — `ADR-001` through `ADR-004` capturing key design trade-offs
-* **[Changelog](./CHANGELOG.md)** — Chronological record of shipped milestones and improvements
-
----
-
-## Contributing & Living Documentation Rules
-
-1. **Same-PR Doc Updates:** Every feature or bug-fix PR that modifies behavior, schemas, security controls, or benchmarks must update the relevant file(s) in `docs/` before merge.
-2. **Record Architectural Trade-offs:** Any change to trust boundaries, verification thresholds, model providers, or privacy guarantees requires a new sequentially numbered ADR in `docs/decisions/`.
-3. **Evidence Over Projection:** Never report target metrics as measured results. Update benchmark tables strictly from executed `vitest`, `playwright`, and `runGoldenEval.ts` runs.
-
----
-
-## License & Disclosures
-
-* **Application License:** MIT (see `LICENSE` once initialized).
-* **Third-Party Packages & Services:** All npm dependencies, licenses, and external API terms are tracked in [`docs/dependencies.md`](./docs/dependencies.md).
-* **AI-Assistance Disclosure:** AI assistants were used for research synthesis, documentation structuring, and code-assistance workflows under human engineering review. All architectural, verification, privacy, and security design decisions are authored and verified by the BriefReady engineering team (Tamizharasan R, Shanthan Sai M, Joel S, Azim Fathima A).
+Core engineering specs remain in [`docs/`](./docs/README.md) (`architecture.md`, `product-spec.md`, `api-specification.md`, `security-and-privacy.md`, `decisions/`).
