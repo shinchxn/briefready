@@ -18,6 +18,9 @@ export const metadata: Metadata = {
   title: "BriefReady",
   description:
     "Turn messy client messages into a clear, source-grounded scope brief before you quote.",
+  icons: {
+    icon: "/brand/briefready-icon.png",
+  },
 };
 
 export default function RootLayout({
