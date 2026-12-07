@@ -1,3 +1,5 @@
+import type { NextConfig } from "next";
+
 const cspHeader = [
   "default-src 'self'",
   "script-src 'self'",
@@ -11,7 +13,8 @@ const cspHeader = [
   "object-src 'none'",
 ].join("; ");
 
-const nextConfig = {
+const nextConfig: NextConfig = {
+  reactStrictMode: true,
   async headers() {
     return [
       {

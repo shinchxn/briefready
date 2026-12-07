@@ -1,6 +1,10 @@
 node_modules
+.env*
+
 .next/
 out/
-.env*
-.agents/
 *.tsbuildinfo
+next-env.d.ts
+.env.local
+.agents/skills/
+**/SKILL.md

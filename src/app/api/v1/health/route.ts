@@ -12,6 +12,7 @@ export async function GET(): Promise<Response> {
 
   return Response.json(
     {
+      ok: true,
       status: "ok",
       mode: hasApiKey ? "cloud_enabled" : "offline_only",
       provider: "nvidia_nim",
