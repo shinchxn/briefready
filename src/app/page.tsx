@@ -1,230 +1,151 @@
 "use client";
 
-import { useState } from "react";
-import PasteBox, {
-  type PrivacyMode,
-  type SampleKey,
-} from "../components/PasteBox";
-import BriefView, { type BriefData } from "../components/BriefView";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type {
+  BriefWorkspaceData,
+  ManualScopeItem,
+  OpenDecisionItem,
+  PrivacyMode,
+  ProjectTypeOption,
+  SampleKey,
+  ScreenStage,
+  WorkspaceTab,
+} from "@/lib/types";
+import {
+  buildLocalBriefFromText,
+  runInstantScan,
+  SAMPLES,
+} from "@/lib/samples";
+import { AppHeader } from "@/components/AppHeader";
+import { PasteScreen } from "@/components/PasteScreen";
+import { PrivacyReviewModal } from "@/components/PrivacyReviewModal";
+import { ProcessingScreen } from "@/components/ProcessingScreen";
+import { BriefTab } from "@/components/BriefTab";
+import { ExclusionsTab } from "@/components/ExclusionsTab";
+import { ClientQuestionsTab } from "@/components/ClientQuestionsTab";
+import { NotInScopeTab } from "@/components/NotInScopeTab";
+import {
+  OriginalMessageRail,
+  type SelectedProvenance,
+} from "@/components/OriginalMessageRail";
+import { AddedByYouBar } from "@/components/AddedByYouBar";
+import { ExportDrawer } from "@/components/ExportDrawer";
+import { Toast } from "@/components/ui/Primitives";
 
-interface SampleEntry {
-  message: string;
-  brief: BriefData;
+const DRAFT_STORAGE_KEY = "briefready_draft_v1";
+
+function cloneBrief(data: BriefWorkspaceData): BriefWorkspaceData {
+  return JSON.parse(JSON.stringify(data)) as BriefWorkspaceData;
 }
 
-const SAMPLES: Record<SampleKey, SampleEntry> = {
-  bakery: {
-    message: `Hi! We're opening Hearth & Crumb Bakery next month and need a clean, mobile-friendly website.
-Customers should be able to browse our daily pastry menu, check store hours & location, and send custom cake inquiries via a contact form.
-We already have our logo and brand photos ready. No online ordering or payments right now—we'll handle pickup in store.
-Thinking maybe 4-5 pages? Would love to launch before the 15th if possible. Let us know rough pricing when you can!`,
-    brief: {
-      projectTitle: "Hearth & Crumb Bakery — Website Scope Brief",
-      confirmed: [
-        {
-          id: "c1",
-          title: "Mobile-friendly bakery website",
-          detail: "Responsive site for Hearth & Crumb Bakery.",
-          evidence: "need a clean, mobile-friendly website",
-        },
-        {
-          id: "c2",
-          title: "Daily pastry menu, store hours & location",
-          detail: "Informational pages showcasing menu items and shop details.",
-          evidence: "browse our daily pastry menu, check store hours & location",
-        },
-        {
-          id: "c3",
-          title: "Custom cake inquiry form",
-          detail: "Contact form for custom cake requests.",
-          evidence: "send custom cake inquiries via a contact form",
-        },
-        {
-          id: "c4",
-          title: "Client-supplied logo and brand photos",
-          detail: "Visual assets are already prepared by the client.",
-          evidence: "already have our logo and brand photos ready",
-        },
-      ],
-      openDecisions: [
-        {
-          id: "o1",
-          title: "Exact page count",
-          detail: "Client estimated 'maybe 4-5 pages' — final page list needs sign-off.",
-          evidence: "Thinking maybe 4-5 pages?",
-        },
-        {
-          id: "o2",
-          title: "Target launch date",
-          detail: "Client mentioned 'before the 15th if possible' — confirm month and hard deadline.",
-          evidence: "launch before the 15th if possible",
-        },
-        {
-          id: "o3",
-          title: "Budget range",
-          detail: "No budget ceiling provided; client asked for rough pricing.",
-          evidence: "Let us know rough pricing when you can!",
-        },
-      ],
-      excluded: [
-        {
-          id: "e1",
-          title: "Online ordering & checkout",
-          detail: "Explicitly deferred; pickup will be handled in store.",
-          evidence: "No online ordering or payments right now",
-        },
-      ],
-      noEvidence: [
-        {
-          id: "n1",
-          title: "POS / inventory sync",
-          detail: "Not mentioned in the client message; assumed out of scope.",
-        },
-        {
-          id: "n2",
-          title: "Ongoing SEO retainers",
-          detail: "No source evidence for recurring marketing work.",
-        },
-      ],
-      clientQuestions: `Hi there! Thanks for reaching out about the Hearth & Crumb Bakery website. Before I put together a firm quote, could you confirm three quick details?
-
-1. Launch date: Which month's 15th are you targeting, and is that a hard opening-day deadline?
-2. Page count: Should we plan for 4 core pages (Home, Menu, Custom Cakes, Visit/Contact), or do you need an About/Story page as well?
-3. Budget: Do you have a target budget range in mind so I can tailor the scope?
-
-Once you confirm these, I'll send over a clear quote and timeline!`,
-    },
-  },
-  org: {
-    message: `Hey team, we need a member portal for Northside Community Org (~300 members).
-Members need to log in, view upcoming events, and download PDF newsletters.
-Admins should be able to post new event announcements.
-We don't need a mobile app—just web. Budget is tight, hoping to launch in Q2.`,
-    brief: {
-      projectTitle: "Northside Community Org — Member Portal Brief",
-      confirmed: [
-        {
-          id: "c1",
-          title: "Web-based member portal",
-          detail: "Login-gated portal for ~300 community members.",
-          evidence: "member portal for Northside Community Org (~300 members)",
-        },
-        {
-          id: "c2",
-          title: "Events listing & PDF newsletter downloads",
-          detail: "Members can view events and download newsletters.",
-          evidence: "view upcoming events, and download PDF newsletters",
-        },
-        {
-          id: "c3",
-          title: "Admin event announcement posting",
-          detail: "Basic admin capability to publish new events.",
-          evidence: "Admins should be able to post new event announcements.",
-        },
-      ],
-      openDecisions: [
-        {
-          id: "o1",
-          title: "Target Q2 launch date",
-          detail: "Confirm exact target month and whether member migration is included.",
-          evidence: "hoping to launch in Q2",
-        },
-        {
-          id: "o2",
-          title: "Budget range",
-          detail: "Client noted 'Budget is tight' without a specific figure.",
-          evidence: "Budget is tight",
-        },
-      ],
-      excluded: [
-        {
-          id: "e1",
-          title: "Native mobile app",
-          detail: "Explicitly excluded; web-only delivery.",
-          evidence: "We don't need a mobile app—just web.",
-        },
-      ],
-      noEvidence: [
-        {
-          id: "n1",
-          title: "Member dues / Stripe billing",
-          detail: "No mention of paid memberships or payment processing.",
-        },
-      ],
-      clientQuestions: `Thanks for sharing the details for the Northside Community Org portal! Before quoting, could you confirm:
-
-1. Target launch date within Q2?
-2. Approximate budget range you're working within?
-3. Should member accounts be pre-imported from a CSV, or will members self-register?`,
-    },
-  },
-  brand: {
-    message: `Hello! We're refreshing our consulting firm's brand (Apex Advisory).
-Looking for a new logo, color palette, typography guidelines, and a 1-page marketing site.
-We do NOT need pitch deck templates or print stationery right now.
-Aiming to wrap up in about 3 weeks if that's realistic.`,
-    brief: {
-      projectTitle: "Apex Advisory — Brand Refresh Brief",
-      confirmed: [
-        {
-          id: "c1",
-          title: "Visual identity refresh",
-          detail: "New logo, color palette, and typography guidelines.",
-          evidence: "new logo, color palette, typography guidelines",
-        },
-        {
-          id: "c2",
-          title: "1-page marketing site",
-          detail: "Single-page web presence reflecting the refreshed brand.",
-          evidence: "a 1-page marketing site",
-        },
-      ],
-      openDecisions: [
-        {
-          id: "o1",
-          title: "3-week timeline feasibility",
-          detail: "Confirm feedback turnaround times to hit the ~3-week target.",
-          evidence: "wrap up in about 3 weeks if that's realistic",
-        },
-        {
-          id: "o2",
-          title: "Budget & copywriting",
-          detail: "Confirm budget and whether site copy is already written.",
-        },
-      ],
-      excluded: [
-        {
-          id: "e1",
-          title: "Pitch deck templates & print stationery",
-          detail: "Explicitly out of scope for this phase.",
-          evidence: "do NOT need pitch deck templates or print stationery right now",
-        },
-      ],
-      noEvidence: [
-        {
-          id: "n1",
-          title: "Multi-page blog / CMS",
-          detail: "Not mentioned; scope is a single-page marketing site.",
-        },
-      ],
-      clientQuestions: `Hi! Excited to help with the Apex Advisory brand refresh. Before I send the proposal, could you confirm:
-
-1. Is final copy for the 1-page site ready, or should we include copywriting?
-2. Are decision-makers available for 48-hour feedback cycles to meet the 3-week target?
-3. What is your target budget range for the identity + 1-page site?`,
-    },
-  },
+const SAMPLE_PROJECT_TYPE: Record<SampleKey, ProjectTypeOption> = {
+  bakery: "website",
+  org: "app",
+  brand: "design",
 };
 
 export default function Home() {
+  const [stage, setStage] = useState<ScreenStage>("paste");
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>("brief");
   const [activeSample, setActiveSample] = useState<SampleKey | null>("bakery");
   const [message, setMessage] = useState<string>(SAMPLES.bakery.message);
-  const [privacyMode, setPrivacyMode] = useState<PrivacyMode>("Privacy Mask");
-  const [view, setView] = useState<"paste" | "brief">("paste");
+  const [projectType, setProjectType] = useState<ProjectTypeOption>("website");
+  const [privacyMode, setPrivacyMode] = useState<PrivacyMode>("masked_ai");
+  const [saveDraft, setSaveDraft] = useState<boolean>(false);
+
+  const [privacyModalOpen, setPrivacyModalOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const [brief, setBrief] = useState<BriefWorkspaceData>(() =>
+    cloneBrief(SAMPLES.bakery.brief)
+  );
+  const [manualItems, setManualItems] = useState<ManualScopeItem[]>([]);
+  const [selectedItemId, setSelectedItemId] = useState<string | null>("c1");
+  const [selectedProvenance, setSelectedProvenance] =
+    useState<SelectedProvenance | null>(() => {
+      const first = SAMPLES.bakery.brief.confirmed[0];
+      return {
+        title: first.title,
+        chipLabel: "Confirmed",
+        chipTone: "confirmed",
+        enclosingSentence: first.enclosingSentence,
+        explanation:
+          first.explanation ??
+          "The client asked for this directly, in their own words. Nothing was added.",
+        checksPassed: first.checksPassed,
+      };
+    });
+
+  const showToast = useCallback((msg: string) => {
+    setToastMessage(msg);
+  }, []);
+
+  useEffect(() => {
+    if (!toastMessage) return;
+    const t = setTimeout(() => setToastMessage(null), 2600);
+    return () => clearTimeout(t);
+  }, [toastMessage]);
+
+  useEffect(() => {
+    if (!saveDraft) {
+      try {
+        localStorage.removeItem(DRAFT_STORAGE_KEY);
+      } catch {
+        // ignore storage errors
+      }
+      return;
+    }
+    try {
+      localStorage.setItem(
+        DRAFT_STORAGE_KEY,
+        JSON.stringify({ message, projectType, privacyMode })
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }, [saveDraft, message, projectType, privacyMode]);
+
+  const instantScan = useMemo(() => runInstantScan(message), [message]);
+
+  const loadWorkspaceBrief = useCallback(
+    (nextBrief: BriefWorkspaceData) => {
+      const cloned = cloneBrief(nextBrief);
+      setBrief(cloned);
+      const first = cloned.confirmed[0];
+      if (first) {
+        setSelectedItemId(first.id);
+        setSelectedProvenance({
+          title: first.title,
+          chipLabel: "Confirmed",
+          chipTone: "confirmed",
+          enclosingSentence: first.enclosingSentence ?? first.quote,
+          explanation:
+            first.explanation ??
+            "The client asked for this directly, in their own words. Nothing was added.",
+          checksPassed: first.checksPassed,
+        });
+      } else {
+        setSelectedItemId(null);
+        setSelectedProvenance(null);
+      }
+      setActiveTab("brief");
+      setStage("workspace");
+    },
+    []
+  );
+
+  const resolveBriefForCurrentInput = useCallback((): BriefWorkspaceData => {
+    if (activeSample && message.trim() === SAMPLES[activeSample].message.trim()) {
+      return SAMPLES[activeSample].brief;
+    }
+    return buildLocalBriefFromText(message);
+  }, [activeSample, message]);
 
   const handleSelectSample = (sample: SampleKey) => {
     setActiveSample(sample);
     setMessage(SAMPLES[sample].message);
+    setProjectType(SAMPLE_PROJECT_TYPE[sample]);
   };
 
   const handleMessageChange = (value: string) => {
@@ -234,48 +155,416 @@ export default function Home() {
     }
   };
 
-  const activeBrief: BriefData =
-    activeSample !== null ? SAMPLES[activeSample].brief : SAMPLES.bakery.brief;
+  const handleReviewScope = () => {
+    if (message.trim().length < 10) return;
+    if (privacyMode === "offline") {
+      loadWorkspaceBrief(resolveBriefForCurrentInput());
+      return;
+    }
+    setPrivacyModalOpen(true);
+  };
+
+  const handleUseOffline = () => {
+    setPrivacyModalOpen(false);
+    setPrivacyMode("offline");
+    loadWorkspaceBrief(resolveBriefForCurrentInput());
+  };
+
+  const handleConfirmSendToAI = () => {
+    setPrivacyModalOpen(false);
+    setStage("processing");
+  };
+
+  const handleProcessingComplete = useCallback(() => {
+    loadWorkspaceBrief(resolveBriefForCurrentInput());
+  }, [loadWorkspaceBrief, resolveBriefForCurrentInput]);
+
+  const handleNewBrief = () => {
+    setPrivacyModalOpen(false);
+    setExportOpen(false);
+    setStage("paste");
+    setActiveSample(null);
+    setMessage("");
+    setManualItems([]);
+  };
+
+  const handleTabChange = (tab: WorkspaceTab) => {
+    setActiveTab(tab);
+    if (tab === "exclusions" && brief.excluded[0]) {
+      const ex = brief.excluded[0];
+      setSelectedItemId(ex.id);
+      setSelectedProvenance({
+        title: ex.title,
+        chipLabel: "Excluded",
+        chipTone: "excluded",
+        enclosingSentence: ex.enclosingSentence ?? ex.quote,
+        explanation:
+          ex.explanation ?? "A negation applies to this phrase, so it is excluded.",
+        checksPassed: ex.checksPassed,
+      });
+    } else if (tab === "not_in_scope") {
+      const firstQ = brief.quarantined.find((q) => !q.dismissed);
+      if (firstQ) {
+        setSelectedItemId(firstQ.id);
+        setSelectedProvenance({
+          title: firstQ.title,
+          chipLabel: "",
+          chipTone: "neutral",
+          explanation: firstQ.explanation,
+          noEvidenceReason: firstQ.explanation,
+        });
+      }
+    } else if (tab === "brief" && brief.confirmed[0]) {
+      const c = brief.confirmed[0];
+      setSelectedItemId(c.id);
+      setSelectedProvenance({
+        title: c.title,
+        chipLabel: "Confirmed",
+        chipTone: "confirmed",
+        enclosingSentence: c.enclosingSentence ?? c.quote,
+        explanation:
+          c.explanation ??
+          "The client asked for this directly, in their own words. Nothing was added.",
+        checksPassed: c.checksPassed,
+      });
+    }
+  };
+
+  const handleAddDecisionToQuestions = (
+    decision: OpenDecisionItem,
+    customText?: string
+  ) => {
+    if (brief.questions.length >= brief.maxQuestions) {
+      showToast(`Question cap (${brief.maxQuestions}) reached`);
+      return;
+    }
+    const alreadyExists = brief.questions.some(
+      (q) => q.resolvesDecisionId === decision.id
+    );
+    if (alreadyExists) return;
+
+    setBrief((prev) => ({
+      ...prev,
+      questions: [
+        ...prev.questions,
+        {
+          id: `cq-${Date.now()}-${decision.id}`,
+          text: customText ?? decision.suggestedQuestion,
+          resolvesDecisionId: decision.id,
+          resolvesLabel: decision.title,
+        },
+      ],
+    }));
+    showToast(`Added question for ${decision.title}`);
+  };
+
+  const handleCopyText = async (text: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(label);
+    } catch {
+      showToast("Copy unavailable in this browser");
+    }
+  };
+
+  const handleDownloadFile = (filename: string, content: string) => {
+    const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast(`Downloaded ${filename}`);
+  };
+
+  const coveredCount = useMemo(() => {
+    const ids = new Set(
+      brief.questions.map((q) => q.resolvesDecisionId).filter(Boolean)
+    );
+    return brief.openDecisions.filter((d) => ids.has(d.id)).length;
+  }, [brief.questions, brief.openDecisions]);
+
+  const activeQuarantinedCount = brief.quarantined.filter(
+    (q) => !q.dismissed
+  ).length;
 
   return (
-    <div className="min-h-screen bg-[#F7F6F2] text-[#252923]">
-      <header className="border-b border-[#E7E5DE] bg-[#FFFFFF]">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <span
-              aria-hidden="true"
-              className="inline-block h-2.5 w-2.5 rounded-full bg-[#34796E]"
-            />
-            <span className="text-base font-semibold tracking-tight text-[#252923]">
-              BriefReady
-            </span>
-          </div>
-          <span className="text-xs text-[#686B63]">
-            Zero-login scope confirmation
-          </span>
-        </div>
-      </header>
+    <div className="flex min-h-screen flex-col bg-[#f7f6f2] text-[#252923]">
+      <AppHeader
+        projectTitle={
+          stage === "workspace" ? brief.projectTitle : "Untitled brief"
+        }
+        privacyMode={privacyMode}
+        saveDraft={saveDraft}
+        onToggleSaveDraft={() => setSaveDraft((v) => !v)}
+        onHome={() => setStage("paste")}
+        onNewBrief={handleNewBrief}
+        onOpenExport={() => setExportOpen(true)}
+        onReviewScope={handleReviewScope}
+        canExport={stage === "workspace"}
+        showReviewScope={stage === "paste"}
+        reviewDisabled={message.trim().length < 10}
+      />
 
-      <main className="px-4 py-8 sm:px-6 sm:py-10">
-        {view === "paste" ? (
-          <PasteBox
+      <main className="flex flex-1 flex-col">
+        {stage === "paste" && (
+          <PasteScreen
             message={message}
             onMessageChange={handleMessageChange}
             activeSample={activeSample}
             onSelectSample={handleSelectSample}
+            projectType={projectType}
+            onProjectTypeChange={setProjectType}
             privacyMode={privacyMode}
             onPrivacyModeChange={setPrivacyMode}
-            onReviewScope={() => setView("brief")}
-          />
-        ) : (
-          <BriefView
-            brief={activeBrief}
-            originalMessage={message}
-            privacyMode={privacyMode}
-            onBack={() => setView("paste")}
+            instantScan={instantScan}
+            onUseOffline={handleUseOffline}
+            onReviewScope={handleReviewScope}
           />
         )}
+
+        {(stage === "processing" || stage === "processing_fallback") && (
+          <ProcessingScreen
+            originalText={message}
+            isFallback={stage === "processing_fallback"}
+            onCancelUseOffline={handleUseOffline}
+            onSimulateFallback={() => {
+              setPrivacyMode("offline");
+              setStage("processing_fallback");
+            }}
+            onRetryAI={() => {
+              setPrivacyMode("masked_ai");
+              setStage("processing");
+            }}
+            onComplete={handleProcessingComplete}
+          />
+        )}
+
+        {stage === "workspace" && (
+          <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col">
+            {activeTab === "questions" ? (
+              <ClientQuestionsTab
+                brief={brief}
+                onBackToBrief={() => handleTabChange("brief")}
+                onChangeMaxQuestions={(next) =>
+                  setBrief((prev) => ({ ...prev, maxQuestions: next }))
+                }
+                onAddUncoveredDecision={(dec, text) =>
+                  handleAddDecisionToQuestions(dec, text)
+                }
+                onUpdateQuestion={(id, text) =>
+                  setBrief((prev) => ({
+                    ...prev,
+                    questions: prev.questions.map((q) =>
+                      q.id === id ? { ...q, text } : q
+                    ),
+                  }))
+                }
+                onMoveQuestion={(index, direction) =>
+                  setBrief((prev) => {
+                    const target = index + direction;
+                    if (target < 0 || target >= prev.questions.length) {
+                      return prev;
+                    }
+                    const next = [...prev.questions];
+                    const [moved] = next.splice(index, 1);
+                    next.splice(target, 0, moved);
+                    return { ...prev, questions: next };
+                  })
+                }
+                onRemoveQuestion={(id) =>
+                  setBrief((prev) => ({
+                    ...prev,
+                    questions: prev.questions.filter((q) => q.id !== id),
+                  }))
+                }
+                onAddCustomQuestion={() =>
+                  setBrief((prev) => {
+                    if (prev.questions.length >= prev.maxQuestions) return prev;
+                    return {
+                      ...prev,
+                      questions: [
+                        ...prev.questions,
+                        {
+                          id: `cq-custom-${Date.now()}`,
+                          text: "Is there anything else we should include in the first phase?",
+                        },
+                      ],
+                    };
+                  })
+                }
+                onCopyClientMessage={(text) =>
+                  handleCopyText(text, "Copied client message")
+                }
+              />
+            ) : (
+              <div className="flex flex-1 flex-col lg:flex-row">
+                {/* Left Work area */}
+                <div className="flex flex-1 flex-col">
+                  {/* Section tabs */}
+                  <div className="border-b border-[#e7e5de] bg-white px-4 pt-3 sm:px-[32px]">
+                    <div
+                      role="tablist"
+                      aria-label="Brief sections"
+                      className="flex flex-wrap gap-1"
+                    >
+                      <TabButton
+                        active={activeTab === "brief"}
+                        onClick={() => handleTabChange("brief")}
+                        label="Brief"
+                      />
+                      <TabButton
+                        active={false}
+                        onClick={() => handleTabChange("questions")}
+                        label={`Questions (${coveredCount} of ${brief.openDecisions.length})`}
+                      />
+                      <TabButton
+                        active={activeTab === "exclusions"}
+                        onClick={() => handleTabChange("exclusions")}
+                        label={`Exclusions (${brief.excluded.length})`}
+                      />
+                      <TabButton
+                        active={activeTab === "not_in_scope"}
+                        onClick={() => handleTabChange("not_in_scope")}
+                        label={`Not in scope (${activeQuarantinedCount})`}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Tab content */}
+                  <div className="flex-1">
+                    {activeTab === "brief" && (
+                      <BriefTab
+                        brief={brief}
+                        selectedItemId={selectedItemId}
+                        onSelectProvenance={(id, prov) => {
+                          setSelectedItemId(id);
+                          setSelectedProvenance(prov);
+                        }}
+                        onUpdateSummary={(summary) =>
+                          setBrief((prev) => ({ ...prev, summary }))
+                        }
+                        onUpdateDecisionNote={(id, statusLabel) =>
+                          setBrief((prev) => ({
+                            ...prev,
+                            openDecisions: prev.openDecisions.map((d) =>
+                              d.id === id ? { ...d, statusLabel } : d
+                            ),
+                          }))
+                        }
+                        onAddDecisionToQuestions={(dec) =>
+                          handleAddDecisionToQuestions(dec)
+                        }
+                        onGoToQuestions={() => handleTabChange("questions")}
+                      />
+                    )}
+
+                    {activeTab === "exclusions" && (
+                      <ExclusionsTab
+                        brief={brief}
+                        selectedItemId={selectedItemId}
+                        onSelectProvenance={(id, prov) => {
+                          setSelectedItemId(id);
+                          setSelectedProvenance(prov);
+                        }}
+                      />
+                    )}
+
+                    {activeTab === "not_in_scope" && (
+                      <NotInScopeTab
+                        items={brief.quarantined}
+                        selectedItemId={selectedItemId}
+                        onSelectProvenance={(id, prov) => {
+                          setSelectedItemId(id);
+                          setSelectedProvenance(prov);
+                        }}
+                        onDismissItem={(id) =>
+                          setBrief((prev) => ({
+                            ...prev,
+                            quarantined: prev.quarantined.map((q) =>
+                              q.id === id ? { ...q, dismissed: true } : q
+                            ),
+                          }))
+                        }
+                      />
+                    )}
+                  </div>
+
+                  {/* Added by you footer */}
+                  <AddedByYouBar
+                    items={manualItems}
+                    defaultExpanded={activeTab === "not_in_scope"}
+                    onAddItem={(text) =>
+                      setManualItems((prev) => [
+                        ...prev,
+                        { id: `manual-${Date.now()}`, text },
+                      ])
+                    }
+                    onRemoveItem={(id) =>
+                      setManualItems((prev) => prev.filter((m) => m.id !== id))
+                    }
+                  />
+                </div>
+
+                {/* Right rail */}
+                <OriginalMessageRail
+                  originalText={message}
+                  selected={selectedProvenance}
+                />
+              </div>
+            )}
+          </div>
+        )}
       </main>
+
+      <PrivacyReviewModal
+        open={privacyModalOpen}
+        originalText={message}
+        privacyMode={privacyMode}
+        onClose={() => setPrivacyModalOpen(false)}
+        onUseOffline={handleUseOffline}
+        onConfirmSend={handleConfirmSendToAI}
+      />
+
+      <ExportDrawer
+        open={exportOpen}
+        brief={brief}
+        manualItems={manualItems}
+        onClose={() => setExportOpen(false)}
+        onCopy={(text) => handleCopyText(text, "Copied export to clipboard")}
+        onDownload={handleDownloadFile}
+      />
+
+      <Toast message={toastMessage} />
     </div>
+  );
+}
+
+function TabButton({
+  active,
+  onClick,
+  label,
+}: {
+  active: boolean;
+  onClick: () => void;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={active}
+      onClick={onClick}
+      className={`border-b-2 px-[12px] py-[10px] text-[14px] font-medium leading-[22px] whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-[#34796e] ${
+        active
+          ? "border-[#34796e] text-[#252923]"
+          : "border-transparent text-[#686b63] hover:text-[#252923]"
+      }`}
+    >
+      {label}
+    </button>
   );
 }
