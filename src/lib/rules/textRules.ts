@@ -469,6 +469,14 @@ export function splitClauses(sentence: string): string[] {
   if (!sentence) return [];
   const protections: Protection[] = [];
   let work = sentence;
+  // Protect parenthesized blocks (e.g. contact metadata) so commas inside (...) do not split clauses
+  work = work.replace(/\([^()]{1,200}\)/g, (m) => {
+    const i = protections.length;
+    const placeholder = `\u0001PAREN_${i}\u0001`;
+    protections.push({ original: m, placeholder });
+    return placeholder;
+  });
+
   for (const { re, tag } of PROTECT_PATTERNS) {
     re.lastIndex = 0;
     work = work.replace(re, (m) => {

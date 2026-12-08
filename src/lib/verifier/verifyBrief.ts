@@ -344,7 +344,7 @@ export function verifyBrief(
       openDecisions.push({
         id: `od-q-${item.id}`,
         title: item.text,
-        statusLabel: "PROPOSED_AS_QUESTION · needs client confirmation",
+        statusLabel: "Tentative proposal phrased as a question",
         kind: "unclear",
         quote: item.quote,
         span,

@@ -15,6 +15,7 @@ export const VAGUE_LEXICON: Record<VagueCategory, string[]> = {
     "user-friendly",
     "intuitive",
     "sleek",
+    "slick",
     "scalable",
     "flexible",
     "nice",

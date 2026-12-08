@@ -15,6 +15,7 @@ import {
   DELIVERABLE_COUNT_RE,
   MONEY_RE,
   normalizeMoney,
+  PROJECT_SIGNAL_RE,
   reclassifyPossessionGuard,
   splitClauses,
   splitSentences,
@@ -211,7 +212,7 @@ export function runOffline(
       openDecisions.push({
         id: `off-q-${openDecisions.length + 1}`,
         title: sentence.replace(/[?]+$/, ""),
-        statusLabel: "PROPOSED_AS_QUESTION · needs confirmation",
+        statusLabel: "Tentative proposal phrased as a question",
         kind: "unclear",
         quote: sentence,
         enclosingSentence: sentence,
@@ -298,10 +299,31 @@ export function runOffline(
         (v) => v.downgradedToNote && clause.toLowerCase().includes(v.term.toLowerCase())
       );
 
+      // Skip pure greetings, self-introductions, or bare contact metadata with no project signal
+      const strippedParen = clause.replace(/\([^()]*\)/g, "").trim();
+      PROJECT_SIGNAL_RE.lastIndex = 0;
+      MONEY_RE.lastIndex = 0;
+      DELIVERABLE_COUNT_RE.lastIndex = 0;
+      const clauseHasProjectInfo =
+        PROJECT_SIGNAL_RE.test(clause) ||
+        MONEY_RE.test(clause) ||
+        DELIVERABLE_COUNT_RE.test(clause) ||
+        chrono.parse(clause).length > 0;
+      const isGreetingOrIntro =
+        /^(?:hey|hi|hello|dear\b[^.!?]*|thanks|thank\s+you|i'm\b|i\s+am\b|my\s+name\s+is\b|this\s+is\b)/i.test(
+          strippedParen
+        ) ||
+        /^[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}$/.test(strippedParen) ||
+        /^\+?\d[\d\s()-]{6,}$/.test(strippedParen) ||
+        strippedParen.length === 0;
+      if (isGreetingOrIntro && !clauseHasProjectInfo) {
+        continue;
+      }
+
       const cleanTitle = clause
         .replace(/[.!?]+$/, "")
         .replace(/^(?:we\s+)?(?:need|want|looking for|build|create)\s+(?:a|an)\s+/i, "")
-        .replace(/\b(?:modern|clean|sleek|fresh|nice)\s+/gi, "")
+        .replace(/\b(?:modern|clean|sleek|slick|fresh|nice)\s+/gi, "")
         .trim();
       if (!cleanTitle) continue;
       const capitalized =
