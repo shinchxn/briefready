@@ -10,12 +10,12 @@
 
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Next.js-16.5-111827?style=flat" alt="Next.js 16.5" />
-  <img src="https://img.shields.io/badge/TypeScript-7.0-3178C6?style=flat" alt="TypeScript 7.0" />
-  <img src="https://img.shields.io/badge/Unit%20Tests-12%2F12-34796e?style=flat" alt="Unit Tests 12/12" />
-  <img src="https://img.shields.io/badge/Security%20Tests-27%2F27-34796e?style=flat" alt="Security Tests 27/27" />
-  <img src="https://img.shields.io/badge/Stress%20Tests-10%2F10-34796e?style=flat" alt="Stress Tests 10/10" />
-  <img src="https://img.shields.io/badge/Access-Zero%20Login-34796e?style=flat" alt="Zero Login" />
+  <img src="https://img.shields.io/static/v1?label=Next.js&message=16.5&color=111827&style=flat" alt="Next.js 16.5" />
+  <img src="https://img.shields.io/static/v1?label=TypeScript&message=7.0&color=3178C6&style=flat" alt="TypeScript 7.0" />
+  <img src="https://img.shields.io/static/v1?label=Unit%20Tests&message=12/12&color=34796e&style=flat" alt="Unit Tests 12/12" />
+  <img src="https://img.shields.io/static/v1?label=Security%20Tests&message=27/27&color=34796e&style=flat" alt="Security Tests 27/27" />
+  <img src="https://img.shields.io/static/v1?label=Stress%20Tests&message=10/10&color=34796e&style=flat" alt="Stress Tests 10/10" />
+  <img src="https://img.shields.io/static/v1?label=Access&message=Zero%20Login&color=34796e&style=flat" alt="Zero Login" />
 </p>
 
 
