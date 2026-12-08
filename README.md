@@ -1,18 +1,20 @@
 <div align="center">
 
-<img src="./public/brand/briefready-primary-logo.png" alt="BriefReady" width="220" />
+<img src="./public/brand/briefready-icon.png" alt="BriefReady" width="56" />
+
+# BriefReady
 
 **Team Kernel Prime · CodeAstra India 2026 — Round 2: The Build**
 
 *Turn one messy client email, Slack, or WhatsApp message into an editable, provenance-verified project brief — with explicit exclusions, `To be confirmed` locks, and prioritized clarifying questions.*
 
 <p>
-  <img src="https://img.shields.io/badge/Next.js-16.5-000000?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js 16.5" />
-  <img src="https://img.shields.io/badge/TypeScript-7.0-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
-  <img src="https://img.shields.io/badge/Unit_Tests-12%2F12-1f5a4b?style=flat-square" alt="Unit Tests 12/12" />
-  <img src="https://img.shields.io/badge/Security_Tests-27%2F27-1f5a4b?style=flat-square" alt="Security Tests 27/27" />
-  <img src="https://img.shields.io/badge/Unseen_Stress_Suite-10%2F10-1f5a4b?style=flat-square" alt="Unseen Stress Suite 10/10" />
-  <img src="https://img.shields.io/badge/Zero_Login-Stateless-34796e?style=flat-square" alt="Zero Login Stateless" />
+  <img src="https://img.shields.io/static/v1?label=Next.js&message=16.5&color=000000&style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js 16.5" />
+  <img src="https://img.shields.io/static/v1?label=TypeScript&message=7.0&color=3178C6&style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/static/v1?label=Unit+Tests&message=12/12&color=1f5a4b&style=flat-square" alt="Unit Tests 12/12" />
+  <img src="https://img.shields.io/static/v1?label=Security+Tests&message=27/27&color=1f5a4b&style=flat-square" alt="Security Tests 27/27" />
+  <img src="https://img.shields.io/static/v1?label=Unseen+Stress+Suite&message=10/10&color=1f5a4b&style=flat-square" alt="Unseen Stress Suite 10/10" />
+  <img src="https://img.shields.io/static/v1?label=Zero+Login&message=Stateless&color=34796e&style=flat-square" alt="Zero Login Stateless" />
 </p>
 
 **Live Demo:** [`https://<your-vercel-url>.vercel.app`](https://<your-vercel-url>.vercel.app)
