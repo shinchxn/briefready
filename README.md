@@ -8,14 +8,16 @@
 
 *Turn one messy client email, Slack, or WhatsApp message into an editable, provenance-verified project brief — with explicit exclusions, `To be confirmed` locks, and prioritized clarifying questions.*
 
-<p>
+
+<p align="center">
   <img src="https://img.shields.io/static/v1?label=Next.js&message=16.5&color=000000&style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js 16.5" />
-  <img src="https://img.shields.io/static/v1?label=TypeScript&message=7.0&color=3178C6&style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
-  <img src="https://img.shields.io/static/v1?label=Unit+Tests&message=12/12&color=1f5a4b&style=flat-square" alt="Unit Tests 12/12" />
-  <img src="https://img.shields.io/static/v1?label=Security+Tests&message=27/27&color=1f5a4b&style=flat-square" alt="Security Tests 27/27" />
-  <img src="https://img.shields.io/static/v1?label=Unseen+Stress+Suite&message=10/10&color=1f5a4b&style=flat-square" alt="Unseen Stress Suite 10/10" />
-  <img src="https://img.shields.io/static/v1?label=Zero+Login&message=Stateless&color=34796e&style=flat-square" alt="Zero Login Stateless" />
+  <img src="https://img.shields.io/static/v1?label=TypeScript&message=7.0&color=3178C6&style=flat-square&logo=typescript&logoColor=white" alt="TypeScript 7.0" />
+  <img src="https://img.shields.io/static/v1?label=Unit%20Tests&message=12%2F12&color=34796E&style=flat-square" alt="Unit Tests: 12/12" />
+  <img src="https://img.shields.io/static/v1?label=Security%20Tests&message=27%2F27&color=34796E&style=flat-square" alt="Security Tests: 27/27" />
+  <img src="https://img.shields.io/static/v1?label=Stress%20Tests&message=10%2F10&color=34796E&style=flat-square" alt="Stress Tests: 10/10" />
+  <img src="https://img.shields.io/static/v1?label=Authentication&message=Zero%20Login&color=34796E&style=flat-square" alt="Zero Login Authentication" />
 </p>
+
 
 **Live Demo:** [`https://<your-vercel-url>.vercel.app`](https://<your-vercel-url>.vercel.app)
 
