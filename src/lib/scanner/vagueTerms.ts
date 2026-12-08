@@ -78,9 +78,33 @@ export interface ClientMessageScan {
 }
 
 // Context Guard: a scope vague word paired with a concrete qualifier in the next 45 chars
-// (e.g., "simple 1-page contact form", "clean 3-step checkout") becomes a wordingNote.
+// or preceding 40 chars (e.g., "simple 1-page contact form", "a 1-page clean website") becomes a wordingNote.
 const CONCRETE_QUALIFIER_RE =
   /^\s+(?:\d+[- ]?(?:page|step|screen|field|item|section|day|week|month)s?\b|(?:contact|login|signup|checkout|menu|pricing|about|home)\s+(?:form|page|flow|modal|section)\b)/i;
+
+const BACKWARD_QUALIFIER_RE =
+  /(?:\d+[- ]?(?:page|step|screen|field|item|section|day|week|month)s?|(?:contact|login|signup|checkout|menu|pricing|about|home))\s+$/i;
+
+export const CONDITIONAL_LEXICON = [
+  "would be nice",
+  "if possible",
+  "ideally",
+  "we could also",
+  "maybe add",
+  "it'd be great if",
+  "as a bonus",
+] as const;
+
+export const SOFT_OBLIGATION_RE = /\b(?:should|preferably)\b/i;
+export const HARD_OBLIGATION_RE = /\b(?:must|needs?\s+to|required\s+to)\b/i;
+
+export function hasConditionalOrSoftObligation(text: string): boolean {
+  const lower = text.toLowerCase();
+  if (CONDITIONAL_LEXICON.some((phrase) => lower.includes(phrase))) {
+    return true;
+  }
+  return SOFT_OBLIGATION_RE.test(text) && !HARD_OBLIGATION_RE.test(text);
+}
 
 const NEGATION_LINE_RE =
   /\b(?:no|not|without|don't|dont|do not|never|skip|exclude|no need for)\b[^.!?]*/gi;
@@ -109,9 +133,11 @@ export function scanClientMessage(text: string): ClientMessageScan {
         const start = match.index;
         const end = start + match[0].length;
         const after = text.slice(end, end + 45);
+        const before = text.slice(Math.max(0, start - 40), start);
 
         const isGuarded =
-          category === "scope" && CONCRETE_QUALIFIER_RE.test(after);
+          category === "scope" &&
+          (CONCRETE_QUALIFIER_RE.test(after) || BACKWARD_QUALIFIER_RE.test(before));
 
         if (isGuarded) {
           const note = `Wording note: “${match[0]}” is paired with a concrete qualifier; confirm visual expectations only if needed.`;

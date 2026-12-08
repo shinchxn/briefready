@@ -8,24 +8,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-### Planned — v0.3.0 (Empirical Validation & Production Hardening)
-* Paired A/B benchmark (`n = 18–24` freelancers) comparing BriefReady against raw general-purpose AI chat workflows on seeded messy client requests.
-* Full 3-mode Golden Evaluation Corpus (`30–50` double-annotated anonymized requests) benchmark publication (`quick_ai` vs. `masked_ai` vs. `local_offline`).
-* Optional stretch PDF export (`react-pdf` / print stylesheet) after core workflow freeze.
-* Optional stretch 2–4 week live-lead freelancer pilot and privacy-safe aggregate operational counters.
+### Planned — Round 3 (Empirical Validation, Deeper Playbooks & Opt-In Local SLM)
+* Paired A/B benchmark (`n ≥ 18` freelancers) comparing BriefReady against raw general-purpose AI chat workflows on seeded messy client requests, plus Golden Evaluation Corpus regression (`tests/corpus/golden-corpus.json`) and Playwright / `@axe-core/playwright` WCAG 2.2 AA CI.
+* Expanded 4-vertical domain playbooks and multi-turn client-reply re-import to auto-resolve `To be confirmed` decisions.
+* Opt-in fine-tuned lightweight local SLM (`Qwen3.5-0.8B` via Adaption Labs on verifier-filtered pairs, quantized to 4-bit WebGPU/GGUF) alongside the current rule-based Local Offline Mode, plus printable PDF export.
 
-### Planned — v0.2.0 (Three Named Improvements & 3-Stage Privacy Mode)
-* **Improvement 1:** Full **6-Check Provenance Verifier** (LangExtract-style order-preserving DP span alignment, ≥0.90 coverage + ≥0.85 span-density gate, sentence-context resolution, contrastive-pivot negation window, question check, placeholder-aware Check 5 semantic expansion check, and Check 6 human approval), interactive **Quarantine Tray** (`Approve`, `Trim to Quote`, `Edit`, `Discard`), and bidirectional sweep-line **Click-to-Quote** highlighting.
-* **Improvement 2:** **4-Vertical Domain Completeness Playbooks** (`Website`, `Web/Mobile App`, `Design/Branding`, `Content/Copywriting`, plus `General` fallback) and weighted (`+3.0 / +2.0 / +1.5 / +1.0` + `+0.5` quote-blocker tie-breaker) **Top-5 Risk-Ranked Question Engine** (configurable `3–7`).
-* **Improvement 3:** **3-Stage Privacy Mode Selector** combining **Stage 1** (Quick Verified AI), **Stage 2** (Type-Preserving Context-Masking AI with Unicode NFKC normalization, `Organization_A`/`Stakeholder_1`/`Project_Alpha` tokens, manual click-to-redact Pre-Transmission Gate, and deterministic UTF-16 offset rehydration in ephemeral RAM), and **Stage 3** (**100% Local Offline Mode** with clause-level `compromise` + `chrono-node` extraction, `0` network requests, `<50 ms` execution, and shared playbooks/ranker).
+---
 
-### Planned — v0.1.0 (Core MVP Baseline)
-* Zero-login single-paste Next.js App Router + TypeScript split-pane workspace with 3 realistic sample client requests.
-* Stateless `POST /api/v1/brief-reviews` and `GET /api/v1/health` endpoints validated with **Zod v4** (`z.toJSONSchema()`).
-* Capability-gated **NVIDIA NIM** free open-source LLM adapter (`response_format: { type: "json_schema" }`), randomized XML untrusted-data delimiters, zero model tool calling, and single-turn Zod repair retry.
-* Baseline Check 1 verbatim span matcher, 3-category claim-level vague-term scanner, and deterministic `To be confirmed` slot locking.
-* Stateless HMAC-signed `HttpOnly` session cookie rate limiting, best-effort IP sliding window, daily cloud call circuit breaker, `isomorphic-dompurify` Markdown sanitization, and strict CSP headers.
-* Inline-editable Brief, Confirmed-Only Deliverables Checklist, Explicit Exclusions, basic prioritized Client Questions, and one-click copy (`Plain Text`, `Email`, `Markdown`).
+## [0.1.0] - 2026-12-08
+
+### Added (Round 2 MVP — Team Kernel Prime)
+* **Zero-Login 9-Screen Split-Pane Workspace (`src/app/page.tsx`, `src/components/`):** Single-paste intake (`10–10,000` chars), 3 realistic samples, optional browser draft saving (OFF by default), live processing progress, interactive `Brief` / `Questions` / `Exclusions` / `Not in scope` tabs, click-to-quote `Original client message` rail, and `44×44px` WCAG 2.2 AA touch targets with `320px` mobile reflow.
+* **3-Mode "Extract–Verify–Lock" Pipeline:**
+  * **Quick AI (`quick_ai`):** Stateless HTTPS extraction via NVIDIA NIM (`nvidia/nemotron-3.5-bolt-e4b` with failover to `nvidia/nemotron-3.5-lightning-30b-a3b` / `meta/llama-3.3-70b-instruct`) + 6-Check Provenance Verifier.
+  * **Privacy Mask (`masked_ai`, Default):** Pre-Transmission Gate (`02 Privacy review`) masking emails, US/international phones, honorific names, multi-currency budgets, and custom phrases locally, with drift-tolerant RAM-only rehydration and post-rehydration span re-alignment.
+  * **100% Local Offline (`offline`):** Deterministic rule-based engine (`src/lib/rules/textRules.ts`, `compromise`, `chrono-node`) with ConText negation/possession-guard scope, `0` network requests, and persistent reduced-accuracy disclosure banner.
+* **Deterministic 6-Check Provenance Verifier & 1:1 Question Sync (`verifyBrief.ts`, `questionRanker.ts`, `questions.ts`):** 3-tier quote span alignment, enclosing sentence resolution, ConText clause-scoped negation & possession guard, tentative-question / conditional demotion, `compromise` semantic-expansion quarantine (`Not in scope`), `To be confirmed` slot locking, and 1:1 `resolvesDecisionId` sync across `BriefTab`, `Questions`, and `ExportDrawer` (`Markdown`, `Plain text`, `Client email`, sanitized via `isomorphic-dompurify`).
+* **Security & Verification:** Randomized XML prompt-injection delimiters, `<think>`/fence stripping + 1× Zod repair retry, HMAC-signed `HttpOnly` rate-limit cookies (`Path=/api`), daily quota circuit breaker, strict CSP headers, `vitest` unit suite, and `27` OWASP LLM01 / XSS / ReDoS / rate-limit security tests.
 
 ---
 

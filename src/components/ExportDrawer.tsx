@@ -11,6 +11,7 @@ import type {
 } from "@/lib/types";
 import { Button, SegmentGroup } from "./ui/Primitives";
 import { getActiveQuestions } from "@/lib/questions";
+import { stripResidualPlaceholders } from "@/lib/privacy";
 
 interface ExportDrawerProps {
   open: boolean;
@@ -66,7 +67,9 @@ export function ExportDrawer({
 
   const outputText = useMemo(() => {
     const sanitize = (raw: string) =>
-      DOMPurify.sanitize(raw, { ALLOWED_TAGS: [], ALLOWED_ATTR: [] });
+      stripResidualPlaceholders(
+        DOMPurify.sanitize(raw, { ALLOWED_TAGS: [], ALLOWED_ATTR: [] })
+      );
 
     const confirmedLines = brief.confirmed.map((c) =>
       format === "markdown" ? `- **${c.title}** — ${c.detail}` : `• ${c.title} (${c.detail})`

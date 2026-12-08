@@ -5,9 +5,9 @@ import type {
   ProjectTypeOption,
 } from "@/lib/types";
 import { ExtractedCandidateSchema } from "@/lib/schemas/brief";
-import { verifyBrief } from "@/lib/verifier/verifyBrief";
+import { realignBriefSpans, verifyBrief } from "@/lib/verifier/verifyBrief";
 import { runOffline } from "@/lib/offline/runOffline";
-import { rehydrateText } from "@/lib/privacy";
+import { rehydrateText, stripResidualPlaceholders } from "@/lib/privacy";
 
 export interface RunBriefReadyParams {
   text: string;
@@ -18,13 +18,16 @@ export interface RunBriefReadyParams {
   timeoutMs?: number;
 }
 
-function rehydrateBrief(
+export function rehydrateBrief(
   brief: BriefWorkspaceData,
-  replacements: MaskReplacement[]
+  replacements: MaskReplacement[],
+  originalText?: string
 ): BriefWorkspaceData {
-  if (replacements.length === 0) return brief;
-  const r = (s: string) => rehydrateText(s, replacements);
-  return {
+  const r = (s: string) =>
+    stripResidualPlaceholders(
+      replacements.length > 0 ? rehydrateText(s, replacements) : s
+    );
+  const rehydrated: BriefWorkspaceData = {
     ...brief,
     projectTitle: r(brief.projectTitle),
     summary: r(brief.summary),
@@ -56,6 +59,7 @@ function rehydrateBrief(
       resolvesLabel: q.resolvesLabel ? r(q.resolvesLabel) : undefined,
     })),
   };
+  return originalText ? realignBriefSpans(rehydrated, originalText) : rehydrated;
 }
 
 export interface RunBriefReadyResult {
@@ -125,7 +129,8 @@ export async function runBriefReady({
 
     const verifiedBrief = rehydrateBrief(
       verifyBrief(parsedCandidate.data, text, projectType),
-      replacements
+      replacements,
+      localSource
     );
 
     return {

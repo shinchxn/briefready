@@ -1,4 +1,5 @@
 import * as chrono from "chrono-node";
+import nlp from "compromise";
 import type {
   BriefWorkspaceData,
   ClientQuestion,
@@ -7,7 +8,10 @@ import type {
   ScopeItem,
   VerificationCheckName,
 } from "@/lib/types";
-import { scanClientMessage } from "@/lib/scanner/vagueTerms";
+import {
+  hasConditionalOrSoftObligation,
+  scanClientMessage,
+} from "@/lib/scanner/vagueTerms";
 import {
   applyNegationScope,
   classifyJunk,
@@ -188,6 +192,7 @@ export function runOffline(
   const parsedDates = chrono.parse(rawText);
 
   const confirmed: ScopeItem[] = [];
+  const confirmedNounSets: Set<string>[] = [];
   const excluded: ScopeItem[] = [];
   const openDecisions: OpenDecisionItem[] = [];
   const quarantined: BriefWorkspaceData["quarantined"] = [];
@@ -308,26 +313,94 @@ export function runOffline(
         PROJECT_SIGNAL_RE.test(clause) ||
         MONEY_RE.test(clause) ||
         DELIVERABLE_COUNT_RE.test(clause) ||
-        chrono.parse(clause).length > 0;
-      const isGreetingOrIntro =
-        /^(?:hey|hi|hello|dear\b[^.!?]*|thanks|thank\s+you|i'm\b|i\s+am\b|my\s+name\s+is\b|this\s+is\b)/i.test(
+        parsedDates.some((d) => clause.includes(d.text));
+      const isSignOffOrGreeting =
+        /^(?:hey|hi|hello|dear\b[^.!?]*|thanks|thank\s+you|best\s+regards|regards|cheers|warm\s+regards|sincerely|sent\s+from\s+my\s+iphone|i'm\b|i\s+am\b|my\s+name\s+is\b|this\s+is\b)/i.test(
           strippedParen
         ) ||
         /^[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}$/.test(strippedParen) ||
         /^\+?\d[\d\s()-]{6,}$/.test(strippedParen) ||
         strippedParen.length === 0;
-      if (isGreetingOrIntro && !clauseHasProjectInfo) {
+      if (isSignOffOrGreeting && !clauseHasProjectInfo) {
+        continue;
+      }
+
+      if (hasConditionalOrSoftObligation(clause)) {
+        const cleanOpt = clause
+          .replace(/[.!?]+$/, "")
+          .replace(/^(?:we\s+could\s+also|maybe\s+add|ideally|if\s+possible|would\s+be\s+nice(?:\s+to\s+have)?|it'd\s+be\s+great\s+if|as\s+a\s+bonus)\s*/i, "")
+          .trim();
+        const optTitle =
+          (cleanOpt || clause).charAt(0).toUpperCase() +
+          (cleanOpt || clause).slice(1);
+        openDecisions.push({
+          id: `off-cond-${openDecisions.length + 1}`,
+          title: optTitle.length > 52 ? `${optTitle.slice(0, 49)}…` : optTitle,
+          statusLabel: "Proposed, not committed",
+          kind: "unclear",
+          quote: clause,
+          enclosingSentence: sentence,
+          explanation:
+            "Framed as conditional or optional rather than a firm requirement.",
+          suggestedQuestion: `Could you confirm whether you want ${optTitle.toLowerCase()} included in this phase?`,
+          checksPassed: ["Span Exists", "Sentence Context", "Question Check"],
+        });
         continue;
       }
 
       const cleanTitle = clause
         .replace(/[.!?]+$/, "")
-        .replace(/^(?:we\s+)?(?:need|want|looking for|build|create)\s+(?:a|an)\s+/i, "")
+        .replace(
+          /^(?:we\s+)?(?:need|want|looking for|build|create)\s+(?:a|an)\s+/i,
+          ""
+        )
         .replace(/\b(?:modern|clean|sleek|slick|fresh|nice)\s+/gi, "")
         .trim();
       if (!cleanTitle) continue;
       const capitalized =
         cleanTitle.charAt(0).toUpperCase() + cleanTitle.slice(1);
+
+      // Fast exact/singularized check before invoking compromise NLP
+      const normWords = capitalized
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, " ")
+        .split(/\s+/)
+        .filter((w) => w.length >= 3 && !["also", "build", "add", "create", "for", "and", "the", "with"].includes(w))
+        .map((w) => (w.endsWith("s") && w.length > 4 ? w.slice(0, -1) : w));
+      const normPhrase = normWords.join(" ") || capitalized.toLowerCase();
+      const fastDup = confirmedNounSets.some(
+        (s) =>
+          s.has(normPhrase) ||
+          (normWords.length >= 2 &&
+            s.has(`${normWords[0]} ${normWords[1]}`))
+      );
+      if (fastDup) continue;
+
+      const singularNouns = (
+        nlp(capitalized).nouns().toSingular().out("array") as string[]
+      )
+        .map((s) =>
+          s
+            .toLowerCase()
+            .replace(/[^a-z0-9\s]/g, " ")
+            .replace(/\s+/g, " ")
+            .trim()
+        )
+        .filter((s) => s.length >= 3);
+      const itemNounSet = new Set([
+        normPhrase,
+        ...(normWords.length >= 2 ? [`${normWords[0]} ${normWords[1]}`] : []),
+        ...singularNouns,
+      ]);
+      const isDuplicateDeliverable = confirmedNounSets.some((existingSet) => {
+        for (const n of itemNounSet) {
+          if (existingSet.has(n)) return true;
+        }
+        return false;
+      });
+      if (isDuplicateDeliverable) continue;
+      confirmedNounSets.push(itemNounSet);
+
       confirmed.push({
         id: `off-c-${confirmed.length + 1}`,
         title: capitalized.length > 52 ? `${capitalized.slice(0, 49)}…` : capitalized,

@@ -11,7 +11,7 @@
 <p>
   <img src="./docs/badges/nextjs.svg" alt="Next.js 16.5" />
   <img src="./docs/badges/typescript.svg" alt="TypeScript 7.0" />
-  <img src="./docs/badges/unit-tests.svg" alt="Unit Tests 25/25" />
+  <img src="./docs/badges/unit-tests.svg" alt="Unit Tests 31/31" />
   <img src="./docs/badges/security-tests.svg" alt="Security Tests 27/27" />
   <img src="./docs/badges/stress-suite.svg" alt="Unseen Stress Suite 10/10" />
   <img src="./docs/badges/stateless.svg" alt="Zero Login Stateless" />
@@ -69,7 +69,7 @@ flowchart LR
 | Check | Result | Scope & Notes |
 | :--- | :--- | :--- |
 | `npm run typecheck` (`tsc --noEmit`) | **0 errors** | Full TypeScript strict check across `src/` and `tests/` |
-| `npm test` (`vitest run`) | **25 / 25 passed** | `tests/unit/llmAdapter.test.ts` (10), `tests/unit/dataIntegrity.test.ts` (4), and `tests/unit/textRules.test.ts` (11: sentence/clause split, ConText negation, multi-currency, junk classification, Safe Context Guard, 6 ReDoS `< 50 ms` tests) |
+| `npm test` (`vitest run`) | **31 / 31 passed** | `tests/unit/llmAdapter.test.ts` (10), `tests/unit/dataIntegrity.test.ts` (4), `tests/unit/textRules.test.ts` (11), and `tests/unit/unseenStress.test.ts` (6: conditional/obligation demotion, Indian PII + drift rehydration + span re-alignment, lemma dedup, non-project, injection/XSS, 3k-char `< 50 ms` scan) |
 | `npm run test:security` (`tsx --test`) | **27 / 27 passed** | 20 OWASP LLM01 injection cases, 3 rate-limit/quota tests, 4 XSS/CSP/ReDoS tests (`10k`-char input `< 50 ms`) |
 | `npm run build` (`next build`) | **Exit 0** | Production bundle for `/`, `/api/review`, `/api/v1/brief-reviews`, `/api/v1/health` |
 | **10-Case Unseen Stress Suite** | **10 / 10 passed** | Tested ultra-short, non-project, WhatsApp slang, exclusion-vs-playbook, complete brief, PII+Context Guard, semantic expansion, prompt injection, multi-negation, and 0-network Offline parity |

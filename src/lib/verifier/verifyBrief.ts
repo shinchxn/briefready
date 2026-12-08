@@ -9,10 +9,14 @@ import type {
   VerificationCheckName,
 } from "@/lib/types";
 import type { ExtractedCandidate } from "@/lib/schemas/brief";
-import { scanClientMessage } from "@/lib/scanner/vagueTerms";
+import {
+  hasConditionalOrSoftObligation,
+  scanClientMessage,
+} from "@/lib/scanner/vagueTerms";
 import { splitSentenceSpans, type SentenceRecord } from "@/lib/sentences";
 import {
   applyNegationScope,
+  CLIENT_ASSET_RE,
   reclassifyPossessionGuard,
   splitClauses,
   type Polarity,
@@ -94,7 +98,7 @@ function tokenSimilarity(a: string[], b: string[]): number {
 }
 
 // Check 1 — 3-tier offset aligner against rawText
-function alignQuoteSpan(
+export function alignQuoteSpan(
   quote: string,
   rawText: string
 ): [number, number] | null {
@@ -338,7 +342,7 @@ export function verifyBrief(
     }
     checksPassed.push("Contrastive Negation");
 
-    // Check 4: Question check
+    // Check 4: Question check & conditional / soft-obligation demotion
     if (isProposedAsQuestion(sentence.text)) {
       checksPassed.push("Question Check");
       openDecisions.push({
@@ -351,6 +355,26 @@ export function verifyBrief(
         enclosingSentence: sentence.text,
         explanation:
           "The client phrased this as a question rather than a confirmed requirement.",
+        suggestedQuestion: `Could you confirm whether you want ${item.text.toLowerCase()} included in this phase?`,
+        checksPassed,
+      });
+      continue;
+    }
+    if (
+      hasConditionalOrSoftObligation(sentence.text) ||
+      hasConditionalOrSoftObligation(item.quote)
+    ) {
+      checksPassed.push("Question Check");
+      openDecisions.push({
+        id: `od-cond-${item.id}`,
+        title: item.text,
+        statusLabel: "Proposed, not committed",
+        kind: "unclear",
+        quote: item.quote,
+        span,
+        enclosingSentence: sentence.text,
+        explanation:
+          "The client framed this as conditional or optional rather than a firm commitment.",
         suggestedQuestion: `Could you confirm whether you want ${item.text.toLowerCase()} included in this phase?`,
         checksPassed,
       });
@@ -589,8 +613,17 @@ export function verifyBrief(
       )
     );
 
+  CLIENT_ASSET_RE.lastIndex = 0;
+  const hasClientContentAsset = CLIENT_ASSET_RE.test(rawText);
+
   // Playbook openDecisions (from askAI) + missing checklist items locked to To be confirmed
   for (const od of candidate.openDecisions) {
+    if (
+      hasClientContentAsset &&
+      /\b(?:content|media ownership|copy|assets)\b/i.test(od.label)
+    ) {
+      continue;
+    }
     if (
       hasTimelineUnclear &&
       (od.category === "timeline" ||
@@ -749,5 +782,50 @@ export function verifyBrief(
     questions,
     maxQuestions: 5,
     emailSubject: "A few quick questions about your project scope",
+  };
+}
+
+/**
+ * Re-aligns quote spans and enclosing sentences against the unmasked originalText
+ * after RAM rehydration so Click-to-Quote highlighting works identically to Quick AI.
+ */
+export function realignBriefSpans(
+  brief: BriefWorkspaceData,
+  originalText: string
+): BriefWorkspaceData {
+  if (!originalText) return brief;
+  const sentences = splitSentenceSpans(originalText);
+
+  const realignItem = <
+    T extends { quote?: string; span?: [number, number]; enclosingSentence?: string }
+  >(
+    item: T
+  ): T => {
+    if (!item.quote) return item;
+    const span = alignQuoteSpan(item.quote, originalText);
+    if (!span) return item;
+    const sentence = resolveEnclosingSentence(span, sentences);
+    return {
+      ...item,
+      span,
+      enclosingSentence: sentence.text,
+    };
+  };
+
+  return {
+    ...brief,
+    confirmed: brief.confirmed.map((c) => {
+      const aligned = realignItem(c);
+      return aligned.enclosingSentence
+        ? { ...aligned, detail: `“${aligned.enclosingSentence}”` }
+        : aligned;
+    }),
+    openDecisions: brief.openDecisions.map(realignItem),
+    excluded: brief.excluded.map((e) => {
+      const aligned = realignItem(e);
+      return aligned.enclosingSentence
+        ? { ...aligned, detail: `“${aligned.enclosingSentence}”` }
+        : aligned;
+    }),
   };
 }

@@ -1,5 +1,6 @@
 import nlp from "compromise";
 import type { MaskReplacement } from "./types";
+import { MONEY_RE } from "./rules/textRules";
 
 // ============================================================================
 // Teammates' UI / Pipeline Privacy Helpers (maskClientText & rehydrateText)
@@ -9,7 +10,7 @@ const EMAIL_RE = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
 const PHONE_RE = /(?:\+\d{1,3}[\s.-]?)?(?:\(?\d{2,5}\)?[\s.-]?){2,4}\d{3,5}\b/g;
 const URL_RE = /\bhttps?:\/\/[^\s/$.?#].[^\s]*\b/gi;
 const CODENAME_RE = /\bProject\s+[A-Z][A-Za-z0-9_-]*\b/g;
-const BUDGET_RE = /(?:\$|USD\s?|EUR\s?|€|£)\s?\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?k?/gi;
+const BUDGET_RE = new RegExp(MONEY_RE.source, "gi");
 const HONORIFIC_NAME_RE =
   /\b(?:Dr|Mr|Mrs|Ms|Prof)\.?\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2}\b/g;
 const PROPER_NOUN_RE =
@@ -96,14 +97,36 @@ export function maskClientText(
   return { maskedText: working, replacements };
 }
 
+const RESIDUAL_PLACEHOLDER_RE =
+  /\[?(?:Email|Phone|URL|Project_Code|Person|Client|Budget|Custom_Term)[_\s]\d+\]?/gi;
+
+export function hasResidualPlaceholder(text: string): boolean {
+  RESIDUAL_PLACEHOLDER_RE.lastIndex = 0;
+  return RESIDUAL_PLACEHOLDER_RE.test(text);
+}
+
+export function stripResidualPlaceholders(text: string): string {
+  return text
+    .replace(RESIDUAL_PLACEHOLDER_RE, "[redacted]")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
 export function rehydrateText(
   text: string,
   replacements: MaskReplacement[]
 ): string {
   let out = text;
-  for (const rep of replacements) {
+  // Longest placeholder first so e.g. Person_10 replaces before Person_1
+  const ordered = [...replacements].sort(
+    (a, b) => b.placeholder.length - a.placeholder.length
+  );
+  for (const rep of ordered) {
     if (!rep.placeholder) continue;
-    out = out.split(rep.placeholder).join(rep.original);
+    const escaped = rep.placeholder.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const driftPattern = escaped.replace(/_/g, "[_\\s]");
+    const driftRe = new RegExp(`\\[?${driftPattern}\\]?`, "gi");
+    out = out.replace(driftRe, rep.original);
   }
   return out;
 }
