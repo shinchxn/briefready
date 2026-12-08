@@ -1,13 +1,13 @@
 <div align="center">
 
-# BriefReady
+<img src="./public/brand/briefready-primary-logo.png" alt="BriefReady" width="220" />
 
 **Team Kernel Prime · CodeAstra India 2026 — Round 2: The Build**
 
 *Turn one messy client email, Slack, or WhatsApp message into an editable, provenance-verified project brief — with explicit exclusions, `To be confirmed` locks, and prioritized clarifying questions.*
 
 <p>
-  <img src="https://img.shields.io/badge/Next.js-16.5-000000?style=flat-square&logo=next.js" alt="Next.js 16.5" />
+  <img src="https://img.shields.io/badge/Next.js-16.5-000000?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js 16.5" />
   <img src="https://img.shields.io/badge/TypeScript-7.0-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
   <img src="https://img.shields.io/badge/Unit_Tests-12%2F12-1f5a4b?style=flat-square" alt="Unit Tests 12/12" />
   <img src="https://img.shields.io/badge/Security_Tests-27%2F27-1f5a4b?style=flat-square" alt="Security Tests 27/27" />
