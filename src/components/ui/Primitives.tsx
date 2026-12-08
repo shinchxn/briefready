@@ -16,18 +16,18 @@ export function Button({
   ...props
 }: ButtonProps) {
   const base =
-    "inline-flex h-[40px] items-center justify-center rounded-[10px] px-[16px] text-[14px] font-medium leading-[22px] transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#34796e]";
+    "inline-flex min-h-[44px] items-center justify-center rounded-[10px] px-[16px] text-[14px] font-medium leading-[22px] transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal";
 
   const variants: Record<NonNullable<ButtonProps["variant"]>, string> = {
     primary: disabled
-      ? "bg-[#34796e] text-white opacity-45 cursor-not-allowed"
-      : "bg-[#34796e] text-white hover:bg-[#28675e] cursor-pointer",
+      ? "bg-teal text-white opacity-45 cursor-not-allowed"
+      : "bg-teal text-white hover:bg-teal-hover cursor-pointer",
     secondary: disabled
-      ? "bg-white border border-[#cfcdc3] text-[#252923] opacity-45 cursor-not-allowed"
-      : "bg-white border border-[#cfcdc3] text-[#252923] hover:bg-[#f7f6f2] cursor-pointer",
+      ? "bg-surface border border-divider-strong text-ink opacity-45 cursor-not-allowed"
+      : "bg-surface border border-divider-strong text-ink hover:bg-canvas cursor-pointer",
     ghost: disabled
-      ? "text-[#252923] opacity-45 cursor-not-allowed"
-      : "text-[#252923] hover:bg-[#f0eee7] cursor-pointer",
+      ? "text-ink opacity-45 cursor-not-allowed"
+      : "text-ink hover:bg-subtle cursor-pointer",
   };
 
   return (
@@ -77,12 +77,12 @@ export function SegmentGroup<T extends string>({
             role="tab"
             aria-selected={selected}
             onClick={() => onChange(item.value)}
-            className={`inline-flex items-center justify-center rounded-[8px] px-[16px] py-[8px] text-[14px] font-medium leading-[22px] whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#34796e] ${
+            className={`inline-flex min-h-[44px] items-center justify-center rounded-[8px] px-[16px] py-[8px] text-[14px] font-medium leading-[22px] whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal cursor-pointer ${
               fullWidth ? "flex-1" : ""
             } ${
               selected
-                ? "bg-white border border-[#e7e5de] text-[#252923]"
-                : "text-[#686b63] hover:text-[#252923]"
+                ? "bg-surface border border-divider text-ink"
+                : "text-ink-muted hover:text-ink"
             }`}
           >
             {item.label}
@@ -141,14 +141,14 @@ export function Toast({
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-[10px] bg-[#252923] px-4 py-3 text-[13px] font-medium text-white shadow-[0_8px_24px_rgba(37,41,35,0.18)]"
+      className="animate-silk-toast fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-[10px] bg-ink px-4 py-3 text-[13px] font-medium text-white shadow-[0_8px_24px_rgba(37,41,35,0.18)]"
     >
       <span>{message}</span>
       {actionLabel && onAction && (
         <button
           type="button"
           onClick={onAction}
-          className="rounded-[6px] bg-white/15 px-2.5 py-1 text-[12px] font-semibold text-[#dcece5] hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-white"
+          className="inline-flex min-h-[36px] items-center rounded-[6px] bg-white/15 px-3 py-1 text-[12px] font-semibold text-[#dcece5] hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-white cursor-pointer"
         >
           {actionLabel}
         </button>

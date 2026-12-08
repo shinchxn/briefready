@@ -49,7 +49,7 @@ export function AppHeader({
           type="button"
           onClick={onHome}
           aria-label="BriefReady home"
-          className="inline-flex items-center rounded-[8px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#34796e]"
+          className="inline-flex min-h-[44px] items-center rounded-[8px] px-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal cursor-pointer"
         >
           <img
             src="/brand/briefready-primary-logo.png"
@@ -86,15 +86,19 @@ export function AppHeader({
               role="switch"
               aria-checked={saveDraft}
               onClick={onToggleSaveDraft}
-              className={`relative inline-flex h-[18px] w-[32px] shrink-0 items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#34796e] ${
-                saveDraft ? "bg-[#34796e]" : "bg-[#cfcdc3]"
-              }`}
+              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[8px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal cursor-pointer"
             >
               <span
-                className={`inline-block h-[14px] w-[14px] transform rounded-full bg-white transition-transform ${
-                  saveDraft ? "translate-x-[16px]" : "translate-x-[2px]"
+                className={`relative inline-flex h-[18px] w-[32px] items-center rounded-full transition-colors ${
+                  saveDraft ? "bg-teal" : "bg-divider-strong"
                 }`}
-              />
+              >
+                <span
+                  className={`inline-block h-[14px] w-[14px] transform rounded-full bg-white transition-transform ${
+                    saveDraft ? "translate-x-[16px]" : "translate-x-[2px]"
+                  }`}
+                />
+              </span>
             </button>
             <span className="flex flex-col">
               <span className="text-[12px] leading-[16px] text-[#686b63] whitespace-nowrap">

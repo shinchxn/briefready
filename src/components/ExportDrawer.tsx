@@ -31,9 +31,22 @@ export function ExportDrawer({
   const [scope, setScope] = useState<ExportScope>("full");
   const [format, setFormat] = useState<ExportFormat>("markdown");
   const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    if (open) closeBtnRef.current?.focus();
+    if (open) {
+      previousFocusRef.current =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+      closeBtnRef.current?.focus();
+    } else if (previousFocusRef.current) {
+      const target = previousFocusRef.current;
+      previousFocusRef.current = null;
+      requestAnimationFrame(() => {
+        if (target.isConnected) target.focus();
+      });
+    }
   }, [open]);
 
   useEffect(() => {
@@ -170,7 +183,7 @@ export function ExportDrawer({
       aria-labelledby="export-drawer-title"
       className="fixed inset-0 z-40 flex justify-end bg-[rgba(37,41,35,0.45)]"
     >
-      <div className="flex h-full w-full max-w-[520px] flex-col gap-[14px] bg-white p-[24px] shadow-[0_8px_24px_rgba(37,41,35,0.18)]">
+      <div className="animate-silk-drawer flex h-full w-full max-w-[520px] flex-col gap-[14px] bg-surface p-[24px] shadow-[0_8px_24px_rgba(37,41,35,0.18)]">
         {/* Header */}
         <div className="flex items-center justify-between">
           <h2
@@ -184,7 +197,7 @@ export function ExportDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close export drawer"
-            className="rounded-[8px] p-1 text-[#686b63] hover:bg-[#f0eee7] hover:text-[#252923] focus-visible:outline-2 focus-visible:outline-[#34796e]"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[8px] text-ink-muted hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-teal cursor-pointer"
           >
             <X className="h-[18px] w-[18px]" />
           </button>

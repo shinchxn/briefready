@@ -131,10 +131,10 @@ export function PasteScreen({
                   key={key}
                   type="button"
                   onClick={() => onSelectSample(key)}
-                  className={`inline-flex h-[30px] items-center rounded-[8px] border px-[12px] text-[12px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#34796e] ${
+                  className={`inline-flex min-h-[44px] items-center rounded-[8px] border px-[12px] text-[12px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal cursor-pointer ${
                     isSelected
-                      ? "border-[#34796e] bg-[#e5f0ec] text-[#1f5a4b]"
-                      : "border-[#cfcdc3] bg-white text-[#252923] hover:bg-[#f0eee7]"
+                      ? "border-teal bg-teal-soft text-[#1f5a4b]"
+                      : "border-divider-strong bg-surface text-ink hover:bg-subtle"
                   }`}
                 >
                   {preset.label}
@@ -235,9 +235,11 @@ export function PasteScreen({
                 onMouseLeave={() => setShowScanHelp(false)}
                 onFocus={() => setShowScanHelp(true)}
                 onBlur={() => setShowScanHelp(false)}
-                className="inline-flex h-[22px] w-[22px] items-center justify-center rounded-full border border-[#cfcdc3] bg-[#f7f6f2] text-[#686b63] hover:text-[#252923] focus-visible:outline-2 focus-visible:outline-[#34796e]"
+                className="inline-flex min-h-[44px] min-w-[44px] -m-2 items-center justify-center rounded-full text-ink-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-teal cursor-pointer"
               >
-                <HelpCircle className="h-[13px] w-[13px]" />
+                <span className="inline-flex h-[22px] w-[22px] items-center justify-center rounded-full border border-divider-strong bg-canvas">
+                  <HelpCircle className="h-[13px] w-[13px]" />
+                </span>
               </button>
 
               {showScanHelp && (

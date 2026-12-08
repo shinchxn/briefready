@@ -182,7 +182,7 @@ export function ProcessingScreen({
                       </span>
                     )}
                     {check.status === "running" && (
-                      <Loader2 className="h-[20px] w-[20px] shrink-0 animate-spin text-[#34796e]" />
+                      <Loader2 className="h-[20px] w-[20px] shrink-0 animate-spin motion-reduce:animate-none text-teal" />
                     )}
                     {check.status === "waiting" && (
                       <span className="h-[20px] w-[20px] shrink-0 rounded-full border-[1.5px] border-[#cfcdc3] bg-white" />

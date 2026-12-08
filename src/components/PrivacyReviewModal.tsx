@@ -32,6 +32,7 @@ export function PrivacyReviewModal({
   // RAM-only map of placeholder -> original value (never persisted to storage)
   const ramTokenMapRef = useRef<Map<string, string>>(new Map());
   const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
   const maskResult = useMemo(() => {
     if (privacyMode === "quick_ai") {
@@ -57,7 +58,17 @@ export function PrivacyReviewModal({
 
   useEffect(() => {
     if (open) {
+      previousFocusRef.current =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
       closeBtnRef.current?.focus();
+    } else if (previousFocusRef.current) {
+      const target = previousFocusRef.current;
+      previousFocusRef.current = null;
+      requestAnimationFrame(() => {
+        if (target.isConnected) target.focus();
+      });
     }
   }, [open]);
 
@@ -113,13 +124,13 @@ export function PrivacyReviewModal({
       aria-labelledby="privacy-dialog-title"
       className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-[rgba(37,41,35,0.45)] p-4 pt-12 sm:pt-[120px]"
     >
-      <div className="flex w-full max-w-[720px] flex-col gap-[14px] rounded-[12px] border border-[#e7e5de] bg-white p-[24px] shadow-[0_8px_24px_rgba(37,41,35,0.14)]">
+      <div className="animate-silk-modal flex w-full max-w-[720px] flex-col gap-[14px] rounded-[12px] border border-divider bg-surface p-[24px] shadow-[0_8px_24px_rgba(37,41,35,0.14)]">
         {/* Dialog header */}
         <div className="flex items-center gap-[8px]">
-          <Shield className="h-[20px] w-[20px] text-[#34796e]" />
+          <Shield className="h-[20px] w-[20px] text-teal" />
           <h2
             id="privacy-dialog-title"
-            className="text-[16px] font-semibold leading-[24px] text-[#252923]"
+            className="text-[16px] font-semibold leading-[24px] text-ink"
           >
             Review before sending
           </h2>
@@ -129,7 +140,7 @@ export function PrivacyReviewModal({
             type="button"
             onClick={onClose}
             aria-label="Close privacy review"
-            className="rounded-[8px] p-1 text-[#686b63] hover:bg-[#f0eee7] hover:text-[#252923] focus-visible:outline-2 focus-visible:outline-[#34796e]"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[8px] text-ink-muted hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-teal cursor-pointer"
           >
             <X className="h-[18px] w-[18px]" />
           </button>

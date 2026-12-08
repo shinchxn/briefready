@@ -102,7 +102,7 @@ export function BriefTab({
       </div>
 
       {/* Draft summary */}
-      <div className="rounded-[12px] border border-[#e7e5de] bg-white p-[17px]">
+      <div className="rounded-[12px] border border-divider bg-surface p-[16px]">
         <div className="mb-[6px] flex items-center justify-between">
           <button
             type="button"
@@ -110,7 +110,7 @@ export function BriefTab({
               setSummaryDraft(brief.summary);
               setEditingSummary((v) => !v);
             }}
-            className="text-[12px] font-medium leading-[16px] text-[#686b63] hover:text-[#252923]"
+            className="inline-flex min-h-[44px] items-center text-[12px] font-medium leading-[16px] text-ink-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-teal cursor-pointer"
           >
             Draft summary · click to edit
           </button>
@@ -121,7 +121,7 @@ export function BriefTab({
               setSummaryDraft(brief.summary);
               setEditingSummary((v) => !v);
             }}
-            className="rounded p-1 text-[#686b63] hover:bg-[#f0eee7] hover:text-[#252923]"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[8px] text-ink-muted hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-teal cursor-pointer"
           >
             <Pencil className="h-[14px] w-[14px]" />
           </button>
@@ -223,11 +223,19 @@ export function BriefTab({
           return (
             <div key={dec.id} className="flex flex-col gap-[8px]">
               <div
+                role="button"
+                tabIndex={0}
                 onClick={() => selectOpenDecision(dec)}
-                className={`flex cursor-pointer flex-wrap items-center gap-[12px] rounded-[12px] border px-[16px] py-[12px] transition-colors ${
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    selectOpenDecision(dec);
+                  }
+                }}
+                className={`flex cursor-pointer flex-wrap items-center gap-[12px] rounded-[12px] border px-[16px] py-[12px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal ${
                   isSelected
-                    ? "border-[#34796e] bg-[#e5f0ec]/40"
-                    : "border-[#e7e5de] bg-white hover:border-[#cfcdc3]"
+                    ? "border-teal bg-teal-soft/40"
+                    : "border-divider bg-surface hover:border-divider-strong"
                 }`}
               >
                 {dec.kind === "unclear" ? (

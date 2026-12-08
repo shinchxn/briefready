@@ -27,6 +27,10 @@
 
   --status-missing-bg: #e9eae7;
   --status-missing-fg: #4f524b;
+
+  --ease-silk: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 150ms;
+  --duration-panel: 220ms;
 }
 
 @theme inline {
@@ -36,6 +40,7 @@
   --color-ink: var(--text-primary);
   --color-ink-muted: var(--text-secondary);
   --color-divider: var(--border-default);
+  --color-divider-strong: var(--border-strong);
   --color-teal: var(--brand-primary);
   --color-teal-hover: var(--brand-hover);
   --color-teal-soft: var(--brand-soft);
@@ -43,6 +48,51 @@
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+@keyframes silk-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes silk-drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-silk-modal {
+  animation: silk-fade-in var(--duration-panel) var(--ease-silk) both;
+}
+
+.animate-silk-drawer {
+  animation: silk-drawer-in var(--duration-panel) var(--ease-silk) both;
+}
+
+.animate-silk-toast {
+  animation: silk-fade-in var(--duration-fast) var(--ease-silk) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 body {

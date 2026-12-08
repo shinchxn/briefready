@@ -49,8 +49,8 @@ export function OriginalMessageRail({
             return (
               <div
                 key={idx}
-                className={`rounded-[4px] px-[5px] py-[3px] ${
-                  isHighlighted ? "bg-[#f3e3a8]" : ""
+                className={`rounded-[4px] px-[6px] py-[4px] transition-colors ${
+                  isHighlighted ? "bg-source-highlight" : ""
                 }`}
               >
                 <p className="font-mono text-[13px] leading-[22px] text-[#252923]">
