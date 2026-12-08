@@ -8,16 +8,14 @@
 
 *Turn one messy client email, Slack, or WhatsApp message into an editable, provenance-verified project brief — with explicit exclusions, `To be confirmed` locks, and prioritized clarifying questions.*
 
-
-<p align="center">
-  <img src="https://img.shields.io/static/v1?label=Next.js&message=16.5&color=111827&style=flat" alt="Next.js 16.5" />
-  <img src="https://img.shields.io/static/v1?label=TypeScript&message=7.0&color=3178C6&style=flat" alt="TypeScript 7.0" />
-  <img src="https://img.shields.io/static/v1?label=Unit%20Tests&message=12/12&color=34796e&style=flat" alt="Unit Tests 12/12" />
-  <img src="https://img.shields.io/static/v1?label=Security%20Tests&message=27/27&color=34796e&style=flat" alt="Security Tests 27/27" />
-  <img src="https://img.shields.io/static/v1?label=Stress%20Tests&message=10/10&color=34796e&style=flat" alt="Stress Tests 10/10" />
-  <img src="https://img.shields.io/static/v1?label=Access&message=Zero%20Login&color=34796e&style=flat" alt="Zero Login" />
+<p>
+  <img src="./docs/badges/nextjs.svg" alt="Next.js 16.5" />
+  <img src="./docs/badges/typescript.svg" alt="TypeScript 7.0" />
+  <img src="./docs/badges/unit-tests.svg" alt="Unit Tests 12/12" />
+  <img src="./docs/badges/security-tests.svg" alt="Security Tests 27/27" />
+  <img src="./docs/badges/stress-suite.svg" alt="Unseen Stress Suite 10/10" />
+  <img src="./docs/badges/stateless.svg" alt="Zero Login Stateless" />
 </p>
-
 
 **Live Demo:** [`https://<your-vercel-url>.vercel.app`](https://<your-vercel-url>.vercel.app)
 

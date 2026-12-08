@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="173" height="20" role="img" aria-label="Unseen Stress Suite: 10/10">
+  <title>Unseen Stress Suite: 10/10</title>
+  <g shape-rendering="crispEdges">
+    <rect width="128" height="20" fill="#555555"/>
+    <rect x="128" width="45" height="20" fill="#1f5a4b"/>
+  </g>
+  <g fill="#ffffff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" text-rendering="geometricPrecision" font-size="110">
+    <text x="640" y="140" transform="scale(.1)" textLength="1180">Unseen Stress Suite</text>
+    <text x="1505" y="140" transform="scale(.1)" textLength="350">10/10</text>
+  </g>
+</svg>
