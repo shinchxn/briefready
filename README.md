@@ -17,7 +17,7 @@
   <img src="./docs/badges/stateless.svg" alt="Zero Login Stateless" />
 </p>
 
-**Live Demo:** [`https://<your-vercel-url>.vercel.app`](https://<your-vercel-url>.vercel.app)
+**Live Demo:** [`https://briefready-blue.vercel.app`](https://briefready-blue.vercel.app)
 
 <br />
 
