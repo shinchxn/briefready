@@ -1,4 +1,9 @@
 import * as chrono from "chrono-node";
+import {
+  OPEN_ENDED_CLAUSES,
+  ESCAPE_OPTIONALITY_CLAUSES,
+  UNBOUNDED_ABSOLUTES,
+} from "@/lib/rules/textRules";
 
 export type VagueCategory = "scope" | "timeline" | "acceptance";
 
@@ -14,6 +19,9 @@ export const VAGUE_LEXICON: Record<VagueCategory, string[]> = {
     "flexible",
     "nice",
     "good-looking",
+    ...OPEN_ENDED_CLAUSES,
+    ...ESCAPE_OPTIONALITY_CLAUSES,
+    ...UNBOUNDED_ABSOLUTES,
   ],
   timeline: [
     "ASAP",

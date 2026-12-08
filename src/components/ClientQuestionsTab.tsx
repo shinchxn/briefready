@@ -18,6 +18,7 @@ import type {
   OpenDecisionItem,
 } from "@/lib/types";
 import { Button, SegmentGroup, StatusChip } from "./ui/Primitives";
+import { getActiveQuestions } from "@/lib/questions";
 
 interface ClientQuestionsTabProps {
   brief: BriefWorkspaceData;
@@ -50,8 +51,9 @@ export function ClientQuestionsTab({
     "formatted"
   );
 
+  const activeQuestions = getActiveQuestions(brief);
   const coveredDecisionIds = new Set(
-    brief.questions.map((q) => q.resolvesDecisionId).filter(Boolean)
+    activeQuestions.map((q) => q.resolvesDecisionId).filter(Boolean)
   );
   const uncoveredDecisions = brief.openDecisions.filter(
     (d) => !coveredDecisionIds.has(d.id)
@@ -60,7 +62,7 @@ export function ClientQuestionsTab({
   const totalDecisions = Math.max(1, brief.openDecisions.length);
   const coveragePct = Math.round((coveredCount / totalDecisions) * 100);
 
-  const atCap = brief.questions.length >= brief.maxQuestions;
+  const atCap = activeQuestions.length >= brief.maxQuestions;
 
   const projectNoun =
     brief.projectTitle
@@ -85,7 +87,7 @@ export function ClientQuestionsTab({
     ].join("\n");
   };
 
-  const emailBody = buildEmailBody(brief.questions);
+  const emailBody = buildEmailBody(activeQuestions);
   const fullClipboardText =
     previewFormat === "formatted"
       ? `Subject: ${brief.emailSubject}\n\n${emailBody}`
@@ -164,12 +166,12 @@ export function ClientQuestionsTab({
         {/* Drafted questions (primary, above the fold) */}
         <div className="flex flex-col gap-[8px]">
           <span className="text-[12px] font-medium leading-[16px] text-[#686b63]">
-            Drafted questions · {brief.questions.length} of{" "}
+            Drafted questions · {activeQuestions.length} of{" "}
             {brief.maxQuestions}
           </span>
 
           <div className="flex flex-col gap-[8px]">
-            {brief.questions.map((q, idx) => (
+            {activeQuestions.map((q, idx) => (
               <div
                 key={q.id}
                 className="flex flex-col gap-[8px] rounded-[12px] border border-[#e7e5de] bg-white p-[14px]"

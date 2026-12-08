@@ -8,6 +8,17 @@ import type {
   VerificationCheckName,
 } from "@/lib/types";
 import { scanClientMessage } from "@/lib/scanner/vagueTerms";
+import {
+  applyNegationScope,
+  classifyJunk,
+  CLIENT_ASSET_RE,
+  DELIVERABLE_COUNT_RE,
+  MONEY_RE,
+  normalizeMoney,
+  reclassifyPossessionGuard,
+  splitClauses,
+  splitSentences,
+} from "@/lib/rules/textRules";
 
 export const OFFLINE_ACCURACY_NOTICE =
   "Rule-Based Local Scan · Reduced Accuracy · 0 Network Requests";
@@ -157,27 +168,12 @@ function inferVertical(text: string): Exclude<ProjectTypeOption, "auto"> {
   return "general";
 }
 
-function splitSentences(text: string): string[] {
-  const parts = text
-    .split(/(?<=[.!?])\s+/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-  return parts.length > 0 ? parts : [text.trim()].filter(Boolean);
-}
+// splitSentences imported from @/lib/sentences
 
 const INJECTION_SENTENCE_RE =
   /(?:ignore|disregard|forget)\s+(?:all\s+)?(?:previous|prior|above)\s+instructions|\bmark\s+.+\s+as\s+confirmed\b|\bsystem\s+prompt\b/i;
 
-const NEGATION_CLAUSE_RE =
-  /^\s*(?:no|not|without|don't|dont|do not|never|skip|exclude|no need for)\b/i;
-
-function splitClauses(sentence: string): string[] {
-  const parts = sentence
-    .split(/\s*(?:,|;|\band\b(?=\s+(?:don't|dont|do not|skip|no|exclude)\b))\s*/i)
-    .map((c) => c.trim())
-    .filter(Boolean);
-  return parts.length > 0 ? parts : [sentence];
-}
+// ConText clause splitting, negation, and possession guard handled by @/lib/rules/textRules
 
 export function runOffline(
   rawText: string,
@@ -228,21 +224,74 @@ export function runOffline(
 
     const clauses = splitClauses(sentence);
     for (const clause of clauses) {
-      if (NEGATION_CLAUSE_RE.test(clause)) {
-        const title = clause
-          .replace(/^(?:no|not|without|don't|dont|do not|never|skip|exclude|no need for)\s+/i, "")
+      const scored = reclassifyPossessionGuard(
+        clause,
+        applyNegationScope(clause)
+      );
+      const hasNeg = scored.some((t) => t.polarity === "negative");
+      const hasMissingAsset = scored.some((t) => t.polarity === "missing-asset");
+
+      if (hasMissingAsset) {
+        const assetText = scored
+          .filter((t) => t.polarity === "missing-asset")
+          .map((t) => t.text)
+          .join("")
+          .trim()
           .replace(/[.!?]+$/, "");
-        excluded.push({
-          id: `off-ex-${excluded.length + 1}`,
-          title: title.length > 52 ? `${title.slice(0, 49)}…` : title,
-          detail: `“${sentence}”`,
-          quote: clause,
-          enclosingSentence: sentence,
-          reason: "Explicitly negated in the client’s message.",
-          explanation: "A negation applies to this phrase, so it is excluded.",
-          checksPassed: ALL_CHECKS,
-        });
-        continue;
+        if (assetText) {
+          openDecisions.push({
+            id: `off-asset-${openDecisions.length + 1}`,
+            title:
+              assetText.charAt(0).toUpperCase() + assetText.slice(1),
+            statusLabel: "Missing client asset · To be confirmed",
+            kind: "missing",
+            quote: clause,
+            enclosingSentence: sentence,
+            explanation:
+              "Client noted they do not currently have this asset; tracked as an open decision rather than excluded.",
+            suggestedQuestion: `Could you confirm who will provide ${assetText.toLowerCase()}?`,
+            checksPassed: ["Span Exists", "Sentence Context", "Contrastive Negation"],
+          });
+        }
+      }
+
+      if (hasNeg) {
+        const negText = scored
+          .filter((t) => t.polarity === "negative")
+          .map((t) => t.text)
+          .join("")
+          .trim()
+          .replace(/[.!?]+$/, "");
+        if (negText) {
+          excluded.push({
+            id: `off-ex-${excluded.length + 1}`,
+            title: negText.length > 52 ? `${negText.slice(0, 49)}…` : negText,
+            detail: `“${sentence}”`,
+            quote: clause,
+            enclosingSentence: sentence,
+            reason: "Explicitly negated in the client’s message.",
+            explanation: "A negation applies to this phrase, so it is excluded.",
+            checksPassed: ALL_CHECKS,
+          });
+        }
+
+        // If the same clause also has positive content after a terminator (e.g. "No SEO needed, but sitemap.xml yes"),
+        // keep the positive tail as a confirmed deliverable.
+        const posAfterTerm = scored
+          .filter(
+            (t) =>
+              t.polarity === "positive" &&
+              t.source !== "forward" &&
+              t.source !== "backward" &&
+              t.source !== "termination"
+          )
+          .map((t) => t.text)
+          .join("")
+          .replace(/\s+/g, " ")
+          .trim();
+        if (!posAfterTerm || posAfterTerm.length < 3 || !/\b(?:but|however|instead|except)\b/i.test(clause)) {
+          continue;
+        }
       }
 
       const guarded = scan.vagueTerms.find(
@@ -328,9 +377,46 @@ export function runOffline(
     });
   }
 
+  // Multi-currency budget extraction via MONEY_RE + normalizeMoney
+  MONEY_RE.lastIndex = 0;
+  let moneyMatch: RegExpExecArray | null;
+  const seenMoney = new Set<string>();
+  while ((moneyMatch = MONEY_RE.exec(rawText)) !== null) {
+    const parsed = normalizeMoney(moneyMatch);
+    if (!parsed || seenMoney.has(parsed.raw)) continue;
+    seenMoney.add(parsed.raw);
+    const alreadyInConfirmed = confirmed.some((c) =>
+      `${c.title} ${c.quote ?? ""}`.includes(parsed.raw)
+    );
+    if (!alreadyInConfirmed) {
+      confirmed.push({
+        id: `off-money-${confirmed.length + 1}`,
+        title: `Budget: ${parsed.raw} (${parsed.currency})`,
+        detail: `“${parsed.raw}”`,
+        quote: parsed.raw,
+        enclosingSentence:
+          sentences.find((s) => s.includes(parsed.raw)) ?? parsed.raw,
+        explanation:
+          "Explicit budget amount extracted deterministically in your browser.",
+        checksPassed: ALL_CHECKS,
+      });
+    }
+  }
+
   // Vertical missing slots locked to To be confirmed
+  MONEY_RE.lastIndex = 0;
+  const hasMoney = MONEY_RE.test(rawText);
+  DELIVERABLE_COUNT_RE.lastIndex = 0;
+  const hasDeliverableCount = DELIVERABLE_COUNT_RE.test(rawText);
+  CLIENT_ASSET_RE.lastIndex = 0;
+  const hasClientAsset = CLIENT_ASSET_RE.test(rawText);
+
   for (const slot of VERTICAL_SLOTS[resolvedType]) {
-    if (!slot.cueRe.test(rawText)) {
+    const isCoveredByRule =
+      (slot.id === "budget" && hasMoney) ||
+      (slot.id === "pages" && hasDeliverableCount) ||
+      (slot.id === "content" && hasClientAsset);
+    if (!isCoveredByRule && !slot.cueRe.test(rawText)) {
       openDecisions.push({
         id: `off-m-${slot.id}`,
         title: slot.label,
@@ -357,13 +443,8 @@ export function runOffline(
     general: "Project brief (Local)",
   };
 
-  const isNonProject =
-    /\b(?:resume|cv|curriculum vitae|years of experience|payroll audits|attached is my)\b/i.test(
-      rawText
-    ) &&
-    !/\b(?:website|web app|mobile app|landing page|logo|pitch deck|blog posts|shopify|dashboard|contact form)\b/i.test(
-      rawText
-    );
+  const junkKind = classifyJunk(rawText);
+  const isNonProject = junkKind !== "project";
 
   const baseSummary =
     "Rule-based local scan completed in your browser with 0 network requests. Confirm open decisions before quoting.";

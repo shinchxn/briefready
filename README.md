@@ -11,7 +11,7 @@
 <p>
   <img src="./docs/badges/nextjs.svg" alt="Next.js 16.5" />
   <img src="./docs/badges/typescript.svg" alt="TypeScript 7.0" />
-  <img src="./docs/badges/unit-tests.svg" alt="Unit Tests 12/12" />
+  <img src="./docs/badges/unit-tests.svg" alt="Unit Tests 25/25" />
   <img src="./docs/badges/security-tests.svg" alt="Security Tests 27/27" />
   <img src="./docs/badges/stress-suite.svg" alt="Unseen Stress Suite 10/10" />
   <img src="./docs/badges/stateless.svg" alt="Zero Login Stateless" />
@@ -40,7 +40,7 @@
 
 ```mermaid
 flowchart LR
-    A["Client Message<br/>(10–10,000 chars)"] --> B["Layer 1: <50 ms Scanner<br/>vagueTerms · chrono-node · negations"]
+    A["Client Message<br/>(10–10,000 chars)"] --> B["Layer 1: under 50 ms Scanner<br/>vagueTerms · chrono-node · negations"]
     B --> C["02 Privacy Gate<br/>Quick AI · Privacy Mask · Offline"]
     C -->|"Cloud Path (HTTPS)"| D["Layer 2: Stateless API + NVIDIA NIM<br/>XML delimiters · Zod · rate limit"]
     D --> E["Layer 3: 6-Check Provenance Verifier<br/>span · context · clause negation · ? · NLP · human"]
@@ -69,7 +69,7 @@ flowchart LR
 | Check | Result | Scope & Notes |
 | :--- | :--- | :--- |
 | `npm run typecheck` (`tsc --noEmit`) | **0 errors** | Full TypeScript strict check across `src/` and `tests/` |
-| `npm test` (`vitest run`) | **12 / 12 passed** | `tests/unit/llmAdapter.test.ts` (10 tests: XML delimiters, `<think>`/fence stripping, Zod retry, failover) + `tests/unit/dataIntegrity.test.ts` (2 tests: strict `decisionId` linkage, dedup, root deliverable) |
+| `npm test` (`vitest run`) | **25 / 25 passed** | `tests/unit/llmAdapter.test.ts` (10), `tests/unit/dataIntegrity.test.ts` (4), and `tests/unit/textRules.test.ts` (11: sentence/clause split, ConText negation, multi-currency, junk classification, Safe Context Guard, 6 ReDoS `< 50 ms` tests) |
 | `npm run test:security` (`tsx --test`) | **27 / 27 passed** | 20 OWASP LLM01 injection cases, 3 rate-limit/quota tests, 4 XSS/CSP/ReDoS tests (`10k`-char input `< 50 ms`) |
 | `npm run build` (`next build`) | **Exit 0** | Production bundle for `/`, `/api/review`, `/api/v1/brief-reviews`, `/api/v1/health` |
 | **10-Case Unseen Stress Suite** | **10 / 10 passed** | Tested ultra-short, non-project, WhatsApp slang, exclusion-vs-playbook, complete brief, PII+Context Guard, semantic expansion, prompt injection, multi-negation, and 0-network Offline parity |

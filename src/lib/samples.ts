@@ -1,3 +1,5 @@
+import { splitSentences } from "./sentences";
+export { splitSentences };
 import type {
   BriefWorkspaceData,
   InstantScanResult,
@@ -445,13 +447,7 @@ export function runInstantScan(text: string): InstantScanResult {
   };
 }
 
-export function splitSentences(text: string): string[] {
-  const parts = text
-    .split(/(?<=[.!?])\s+/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-  return parts.length > 0 ? parts : [text.trim()].filter(Boolean);
-}
+// splitSentences is re-exported from ./sentences
 
 export function buildLocalBriefFromText(text: string): BriefWorkspaceData {
   const sentences = splitSentences(text);

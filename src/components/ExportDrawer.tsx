@@ -10,6 +10,7 @@ import type {
   ManualScopeItem,
 } from "@/lib/types";
 import { Button, SegmentGroup } from "./ui/Primitives";
+import { getActiveQuestions } from "@/lib/questions";
 
 interface ExportDrawerProps {
   open: boolean;
@@ -81,7 +82,8 @@ export function ExportDrawer({
     const exclusionLines = brief.excluded.map((e) =>
       format === "markdown" ? `- **${e.title}** — ${e.detail}` : `• ${e.title} (${e.detail})`
     );
-    const questionLines = brief.questions.map((q, idx) => `${idx + 1}. ${q.text}`);
+    const activeQuestions = getActiveQuestions(brief);
+    const questionLines = activeQuestions.map((q, idx) => `${idx + 1}. ${q.text}`);
 
     if (format === "email") {
       const subjectLine =
@@ -103,7 +105,7 @@ export function ExportDrawer({
       if (scope === "full" && brief.excluded.length > 0) {
         sections.push("", "Explicitly excluded:", ...brief.excluded.map((e) => `- ${e.title}`));
       }
-      if (scope === "full" && brief.questions.length > 0) {
+      if (scope === "full" && activeQuestions.length > 0) {
         sections.push("", "Open questions before quoting:", ...questionLines);
       }
       sections.push(

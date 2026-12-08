@@ -18,6 +18,7 @@ import {
   SAMPLES,
 } from "@/lib/samples";
 import { runBriefReady } from "@/lib/runBriefReady";
+import { getActiveQuestions } from "@/lib/questions";
 import { AppHeader } from "@/components/AppHeader";
 import { PasteScreen } from "@/components/PasteScreen";
 import { PrivacyReviewModal } from "@/components/PrivacyReviewModal";
@@ -317,27 +318,31 @@ export default function Home() {
     decision: OpenDecisionItem,
     customText?: string
   ) => {
-    if (brief.questions.length >= brief.maxQuestions) {
+    const activeQuestions = getActiveQuestions(brief);
+    if (activeQuestions.length >= brief.maxQuestions) {
       showToast(`Question cap (${brief.maxQuestions}) reached`);
       return;
     }
-    const alreadyExists = brief.questions.some(
+    const alreadyExists = activeQuestions.some(
       (q) => q.resolvesDecisionId === decision.id
     );
     if (alreadyExists) return;
 
-    setBrief((prev) => ({
-      ...prev,
-      questions: [
-        ...prev.questions,
-        {
-          id: `cq-${Date.now()}-${decision.id}`,
-          text: customText ?? decision.suggestedQuestion,
-          resolvesDecisionId: decision.id,
-          resolvesLabel: decision.title,
-        },
-      ],
-    }));
+    setBrief((prev) => {
+      const active = getActiveQuestions(prev);
+      return {
+        ...prev,
+        questions: [
+          ...active,
+          {
+            id: `cq-${Date.now()}-${decision.id}`,
+            text: customText ?? decision.suggestedQuestion,
+            resolvesDecisionId: decision.id,
+            resolvesLabel: decision.title,
+          },
+        ],
+      };
+    });
     showToast(`Added question for ${decision.title}`);
   };
 
@@ -365,10 +370,10 @@ export default function Home() {
 
   const coveredCount = useMemo(() => {
     const ids = new Set(
-      brief.questions.map((q) => q.resolvesDecisionId).filter(Boolean)
+      getActiveQuestions(brief).map((q) => q.resolvesDecisionId).filter(Boolean)
     );
     return brief.openDecisions.filter((d) => ids.has(d.id)).length;
-  }, [brief.questions, brief.openDecisions]);
+  }, [brief]);
 
   const activeQuarantinedCount = brief.quarantined.filter(
     (q) => !q.dismissed
@@ -526,11 +531,12 @@ export default function Home() {
                 }
                 onAddCustomQuestion={() =>
                   setBrief((prev) => {
-                    if (prev.questions.length >= prev.maxQuestions) return prev;
+                    const active = getActiveQuestions(prev);
+                    if (active.length >= prev.maxQuestions) return prev;
                     return {
                       ...prev,
                       questions: [
-                        ...prev.questions,
+                        ...active,
                         {
                           id: `cq-custom-${Date.now()}`,
                           text: "Is there anything else we should include in the first phase?",

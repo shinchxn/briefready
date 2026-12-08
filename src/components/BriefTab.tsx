@@ -15,6 +15,7 @@ import type {
   ScopeItem,
 } from "@/lib/types";
 import { Button, StatusChip } from "./ui/Primitives";
+import { getActiveQuestions } from "@/lib/questions";
 import type { SelectedProvenance } from "./OriginalMessageRail";
 
 interface BriefTabProps {
@@ -46,7 +47,7 @@ export function BriefTab({
   const [decisionNoteDraft, setDecisionNoteDraft] = useState("");
 
   const coveredDecisionIds = new Set(
-    brief.questions.map((q) => q.resolvesDecisionId).filter(Boolean)
+    getActiveQuestions(brief).map((q) => q.resolvesDecisionId).filter(Boolean)
   );
 
   const visibleDecisions = showAllDecisions

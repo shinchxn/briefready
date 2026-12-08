@@ -10,6 +10,13 @@ import type {
 } from "@/lib/types";
 import type { ExtractedCandidate } from "@/lib/schemas/brief";
 import { scanClientMessage } from "@/lib/scanner/vagueTerms";
+import { splitSentenceSpans, type SentenceRecord } from "@/lib/sentences";
+import {
+  applyNegationScope,
+  reclassifyPossessionGuard,
+  splitClauses,
+  type Polarity,
+} from "@/lib/rules/textRules";
 
 const NEGATION_TOKENS = new Set([
   "not",
@@ -145,26 +152,7 @@ function alignQuoteSpan(
   return null;
 }
 
-interface SentenceRecord {
-  text: string;
-  start: number;
-  end: number;
-}
-
-function splitSentenceSpans(rawText: string): SentenceRecord[] {
-  const out: SentenceRecord[] = [];
-  const re = /[^.!?]+[.!?]?/g;
-  for (const m of rawText.matchAll(re)) {
-    if (m.index === undefined) continue;
-    const trimmed = m[0].trim();
-    if (!trimmed) continue;
-    const start = m.index + m[0].indexOf(trimmed);
-    out.push({ text: trimmed, start, end: start + trimmed.length });
-  }
-  return out.length > 0
-    ? out
-    : [{ text: rawText.trim(), start: 0, end: rawText.length }];
-}
+// SentenceRecord and splitSentenceSpans imported from @/lib/sentences
 
 // Check 2 — resolve full enclosing sentence S
 function resolveEnclosingSentence(
@@ -176,26 +164,54 @@ function resolveEnclosingSentence(
   return found ?? sentences[0];
 }
 
-// Check 3 — 4-token pre-span negation window scoped to current clause inside S
+// Check 3 — ConText clause-scoped negation + possession guard inside S
+function evaluateSpanPolarity(
+  enclosingSentence: string,
+  span: [number, number],
+  sentenceStart: number
+): Polarity {
+  const relStart = Math.max(0, span[0] - sentenceStart);
+  const relEnd = Math.max(relStart, span[1] - sentenceStart);
+  const quoteSlice = enclosingSentence.slice(relStart, relEnd);
+  const quoteTokens = new Set(tokenize(quoteSlice));
+
+  const clauses = splitClauses(enclosingSentence);
+  let targetClause = enclosingSentence;
+  let searchFrom = 0;
+  for (const c of clauses) {
+    const idx = enclosingSentence.indexOf(c, searchFrom);
+    if (idx !== -1) {
+      if (relStart >= idx && relStart <= idx + c.length) {
+        targetClause = c;
+        break;
+      }
+      searchFrom = idx + c.length;
+    }
+  }
+
+  const scored = reclassifyPossessionGuard(
+    targetClause,
+    applyNegationScope(targetClause)
+  );
+  const matchingTokens = scored.filter((t) =>
+    tokenize(t.text).some((tok) => quoteTokens.has(tok))
+  );
+
+  if (matchingTokens.some((t) => t.polarity === "missing-asset")) {
+    return "missing-asset";
+  }
+  if (matchingTokens.some((t) => t.polarity === "negative")) {
+    return "negative";
+  }
+  return "positive";
+}
+
 function hasPreSpanNegation(
   enclosingSentence: string,
   span: [number, number],
   sentenceStart: number
 ): boolean {
-  const relStart = Math.max(0, span[0] - sentenceStart);
-  const fullPre = enclosingSentence.slice(0, relStart).toLowerCase();
-  const lastBreak = Math.max(fullPre.lastIndexOf(","), fullPre.lastIndexOf(";"));
-  const preText = lastBreak !== -1 ? fullPre.slice(lastBreak + 1) : fullPre;
-  for (const phrase of NEGATION_PHRASES) {
-    if (preText.includes(phrase)) return true;
-  }
-  const preTokens = tokenize(preText).slice(-4);
-  if (preTokens.some((t) => NEGATION_TOKENS.has(t))) return true;
-  // Also check if the matched quote itself begins with negation
-  const quoteHead = tokenize(
-    enclosingSentence.slice(relStart, relStart + 40)
-  ).slice(0, 2);
-  return quoteHead.some((t) => NEGATION_TOKENS.has(t));
+  return evaluateSpanPolarity(enclosingSentence, span, sentenceStart) === "negative";
 }
 
 // Check 4 — Question check on enclosing sentence S
@@ -286,8 +302,9 @@ export function verifyBrief(
     const quoteWordCount = tokenize(item.quote).length;
     checksPassed.push("Sentence Context");
 
-    // Check 3: Negation
-    if (hasPreSpanNegation(sentence.text, span, sentence.start)) {
+    // Check 3: ConText Negation + Possession Guard
+    const spanPolarity = evaluateSpanPolarity(sentence.text, span, sentence.start);
+    if (spanPolarity === "negative") {
       checksPassed.push("Contrastive Negation");
       excluded.push({
         id: `ex-${item.id}`,
@@ -296,8 +313,25 @@ export function verifyBrief(
         quote: item.quote,
         span,
         enclosingSentence: sentence.text,
-        reason: "Negation detected in pre-span context; excluded from deliverables.",
+        reason: "Negation detected in clause context; excluded from deliverables.",
         explanation: "A negation applies to this phrase, so it is excluded.",
+        checksPassed,
+      });
+      continue;
+    }
+    if (spanPolarity === "missing-asset") {
+      checksPassed.push("Contrastive Negation");
+      openDecisions.push({
+        id: `od-asset-${item.id}`,
+        title: item.text,
+        statusLabel: "Missing client asset · To be confirmed",
+        kind: "missing",
+        quote: item.quote,
+        span,
+        enclosingSentence: sentence.text,
+        explanation:
+          "Client noted they do not currently have this asset; tracked as an open decision rather than excluded.",
+        suggestedQuestion: `Could you confirm who will provide ${item.text.toLowerCase()}?`,
         checksPassed,
       });
       continue;
@@ -649,7 +683,17 @@ export function verifyBrief(
       ?.replace(/^Resolves:\s*/i, "")
       .trim()
       .toLowerCase();
+    const qTextLower = candidateQ.text.toLowerCase();
+    const quotedUnclearOd = openDecisions.find(
+      (d) =>
+        d.kind === "unclear" &&
+        ((d.quote &&
+          d.quote.length >= 4 &&
+          qTextLower.includes(d.quote.toLowerCase())) ||
+          (d.title.length >= 4 && qTextLower.includes(d.title.toLowerCase())))
+    );
     const matchedOd =
+      quotedUnclearOd ??
       (candidateQ.resolvesDecisionId
         ? openDecisions.find((d) => d.id === candidateQ.resolvesDecisionId)
         : undefined) ??

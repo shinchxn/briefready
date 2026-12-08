@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { verifyBrief } from "../../src/lib/verifier/verifyBrief";
 import { runOffline } from "../../src/lib/offline/runOffline";
+import { getActiveQuestions } from "../../src/lib/questions";
+import { splitSentenceSpans, splitSentences } from "../../src/lib/sentences";
 import type { ExtractedCandidate } from "../../src/lib/schemas/brief";
 
 describe("BriefReady data-integrity guarantees", () => {
@@ -176,5 +178,91 @@ describe("BriefReady data-integrity guarantees", () => {
       expect(target).toBeDefined();
       expect(q.resolvesLabel).toBe(target!.title);
     }
+  });
+
+  it("keeps active questions synced 1:1 across BriefTab, Questions, and Export", () => {
+    const raw =
+      "Hey, I'm Dr. Karthik Rao (karthik.rao@velvetclinic.in, +91 98409 44112). We need a clinic website. Can we also add SMS reminders?";
+    const candidate: ExtractedCandidate = {
+      mode: "quick_ai",
+      projectType: "website",
+      confirmed: [{ id: "c1", text: "Clinic website", quote: "clinic website" }],
+      addedByYou: [],
+      unclear: [
+        {
+          id: "u1",
+          text: "SMS reminders",
+          quote: "Can we also add SMS reminders?",
+          reason: "Proposed as a question",
+        },
+      ],
+      excluded: [],
+      openDecisions: [
+        {
+          id: "website_pages",
+          label: "Page count & sitemap",
+          category: "scope",
+          blocksQuote: true,
+          defaultQuestion: "How many pages do you need?",
+          value: "To be confirmed",
+          isResolved: false,
+        },
+        {
+          id: "website_budget",
+          label: "Budget range",
+          category: "budget",
+          blocksQuote: true,
+          defaultQuestion: "What budget range should I work within?",
+          value: "To be confirmed",
+          isResolved: false,
+        },
+      ],
+      unsupportedSuggestions: [],
+      missing: [],
+      quarantined: [],
+      questions: [
+        {
+          id: "q1",
+          text: "Could you confirm whether SMS reminders should be included?",
+          resolvesDecisionId: null,
+          resolvesLabel: "Resolves: SMS reminders",
+        },
+        {
+          id: "q2",
+          text: "How many pages do you need?",
+          resolvesDecisionId: "website_pages",
+          resolvesLabel: "Resolves: Page count & sitemap",
+        },
+      ],
+    };
+
+    const brief = verifyBrief(candidate, raw, "website");
+
+    // Simulate lowering maxQuestions in ClientQuestionsTab
+    const cappedBrief = { ...brief, maxQuestions: 1 };
+    const active = getActiveQuestions(cappedBrief);
+    const coveredIds = new Set(
+      active.map((q) => q.resolvesDecisionId).filter(Boolean)
+    );
+
+    expect(active).toHaveLength(1);
+    expect(active[0].resolvesLabel).toBe("SMS reminders");
+    expect(coveredIds.has(active[0].resolvesDecisionId!)).toBe(true);
+    expect(coveredIds.has("website_pages")).toBe(false);
+  });
+
+  it("keeps honorific and abbreviation periods inside a single sentence", () => {
+    const input =
+      "Hey, I'm Dr. Karthik Rao (karthik.rao@velvetclinic.in, +91 98409 44112). Can we also add SMS reminders? Also check Mr. Patel, Mrs. Nair, Ms. Roy, Prof. Sen, Acme Inc., e.g. booking.";
+    const sentences = splitSentences(input);
+    const spans = splitSentenceSpans(input);
+
+    expect(sentences).toEqual([
+      "Hey, I'm Dr. Karthik Rao (karthik.rao@velvetclinic.in, +91 98409 44112).",
+      "Can we also add SMS reminders?",
+      "Also check Mr. Patel, Mrs. Nair, Ms. Roy, Prof. Sen, Acme Inc., e.g. booking.",
+    ]);
+    expect(spans).toHaveLength(3);
+    expect(input.slice(spans[0].start, spans[0].end)).toBe(sentences[0]);
   });
 });
